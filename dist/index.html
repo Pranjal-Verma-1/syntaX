@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080808">
-  <meta name="description" content="The visual resource kit for syntaX, an AI code helper for your browser.">
-  <title>syntaX — Visual Resource Kit</title>
+  <meta name="description" content="Read unfamiliar code, trace bugs, and get explanations with syntaX, an AI code helper for your browser.">
+  <title>syntaX — AI Code Helper</title>
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -18,7 +18,7 @@
     </a>
     <nav class="site-nav" aria-label="Main navigation">
       <a href="#workspace">Workspace</a>
-      <a href="#identity">Identity</a>
+      <a href="#features">Features</a>
       <a href="#faq">FAQ</a>
     </nav>
     <a class="button button-light header-action" href="#workspace">View demo <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
@@ -68,37 +68,61 @@
       </figure>
     </section>
 
-    <section class="identity shell" id="identity" aria-labelledby="identity-title">
-      <div class="section-heading">
+    <section class="feature shell surface" id="features" aria-labelledby="feature-title">
+      <div class="feature-heading">
         <div>
-          <p class="eyebrow section-label">IDENTITY</p>
-          <h2 id="identity-title">Meet your code sidekick.</h2>
+          <h2 id="feature-title">Find the line that breaks.</h2>
+          <p>This Java loop prints both names, then crashes. Step through it to see why.</p>
         </div>
-        <p>The X in syntaX is a character of its own.</p>
-      </div>
-      <div class="identity-grid">
-        <figure class="art-tile art-tile-dark">
-          <img class="neutral-art" src="assets/mascot-neutral.png" width="440" height="440" alt="Warm red X mascot with two cream eyes on black">
-          <figcaption class="eyebrow">NEUTRAL <span>ON BLACK</span></figcaption>
-        </figure>
-        <figure class="art-tile art-tile-light">
-          <img class="neutral-art" src="assets/mascot-neutral.png" width="440" height="440" alt="Warm red X mascot with two cream eyes on white">
-          <figcaption class="eyebrow">NEUTRAL <span>ON WHITE</span></figcaption>
-        </figure>
+        <img class="feature-mascot" src="assets/mascot-neutral.png" width="440" height="440" alt="">
       </div>
 
-      <div class="identity-specimens">
-        <div class="lockup-specimen">
-          <div class="brand"><img src="assets/app-icon.svg" width="32" height="32" alt=""><span class="wordmark">synta<span>X</span></span></div>
-          <span class="eyebrow">NAVBAR LOCKUP · 32 PX ICON</span>
-        </div>
-        <ul class="swatches" aria-label="Core color tokens">
-          <li><i class="swatch-canvas"></i><span>Canvas</span></li>
-          <li><i class="swatch-panel"></i><span>Panel</span></li>
-          <li><i class="swatch-row"></i><span>FAQ</span></li>
-          <li><i class="swatch-accent"></i><span>Accent</span></li>
-        </ul>
+      <div class="example-controls" role="group" aria-label="Java example controls">
+        <button class="button example-control" type="button" data-mode="trace" aria-pressed="true">Trace the loop</button>
+        <button class="button example-control" type="button" data-mode="bug" aria-pressed="false">Find the bug</button>
+        <button class="button example-control" type="button" data-mode="fix" aria-pressed="false">See the fix</button>
       </div>
+
+      <figure class="editor feature-editor" aria-labelledby="feature-editor-caption">
+        <figcaption class="editor-toolbar" id="feature-editor-caption">
+          <span class="window-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="window-title">Java example</span>
+          <span class="window-status"><i aria-hidden="true"></i> Interactive demo</span>
+        </figcaption>
+        <div class="editor-body">
+          <div class="editor-code">
+            <div class="editor-tabbar"><span class="editor-tab"><span class="file-icon" aria-hidden="true">J</span> Main.java</span></div>
+            <pre tabindex="0" aria-label="Interactive Main.java example"><code><span class="code-line"><span class="syntax-keyword">public class</span> <span class="syntax-type">Main</span> {</span>
+<span class="code-line">  <span class="syntax-keyword">public static void</span> <span class="syntax-function">main</span>(<span class="syntax-type">String</span>[] args) {</span>
+<span class="code-line">    <span class="syntax-type">String</span>[] names = {<span class="syntax-string">"Ada"</span>, <span class="syntax-string">"Linus"</span>};</span>
+<span class="code-line">    <span class="syntax-keyword">for</span> (<span class="syntax-keyword">int</span> i = 0;</span>
+<span class="code-line">         i <span id="loop-operator">&lt;=</span> names.length; i++) {</span>
+<span class="code-line code-line-active" id="loop-print-line">      System.out.<span class="syntax-function">println</span>(<span id="loop-access">names[i]</span>);</span>
+<span class="code-line">    }</span>
+<span class="code-line">  }</span>
+<span class="code-line">}</span></code></pre>
+            <div class="editor-statusbar"><span>Java</span><span>UTF-8</span></div>
+          </div>
+          <aside class="editor-note" aria-label="Java example explanation">
+            <div class="note-bar"><img src="assets/app-icon.svg" width="23" height="23" alt=""><span>syntaX assistant</span></div>
+            <div class="note-content feature-note">
+              <div role="status" aria-atomic="true">
+                <span class="chip chip-accent" id="loop-context">Iteration 1 · i = 0</span>
+                <h3 id="loop-title">Printing Ada</h3>
+                <p id="loop-explanation">The condition is true. Java reads names[0] and prints Ada.</p>
+                <div class="sample-output loop-output">
+                  <span>Output</span>
+                  <pre><span id="loop-output">Ada</span><span class="loop-error" id="loop-error" hidden></span></pre>
+                </div>
+              </div>
+              <div class="loop-actions" id="loop-actions">
+                <button class="button button-dark" id="loop-step" type="button">Next iteration</button>
+                <span id="loop-progress">Step 1 of 3</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </figure>
     </section>
 
     <section class="peek-section shell" aria-labelledby="peek-title">
@@ -142,11 +166,15 @@
     <div class="footer-inner shell">
       <div class="footer-copy">
         <a class="brand" href="#top"><img src="assets/app-icon.svg" width="32" height="32" alt=""><span class="wordmark">synta<span>X</span></span></a>
-        <p>Visual resource kit</p>
+        <p>AI code helper</p>
       </div>
-      <a class="button button-light" href="#top">Back to top <span class="arrow arrow-up" aria-hidden="true"></span></a>
+      <div class="footer-links">
+        <a class="kit-link" href="visual-kit.html#identity">Visual kit</a>
+        <a class="button button-light" href="#top">Back to top <span class="arrow arrow-up" aria-hidden="true"></span></a>
+      </div>
     </div>
     <div class="footer-crop" aria-hidden="true"><img src="assets/mascot-neutral.png" width="440" height="440" alt=""></div>
   </footer>
+  <script src="java-example.js" defer></script>
 </body>
 </html>

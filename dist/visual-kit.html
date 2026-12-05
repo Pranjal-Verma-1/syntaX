@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="The visual resource kit for syntaX, an AI code helper for your browser.">
+  <title>syntaX — Visual Resource Kit</title>
+  <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header shell">
+    <a class="brand" href="#top">
+      <img src="assets/app-icon.svg" width="32" height="32" alt="">
+      <span class="wordmark">synta<span>X</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Visual kit navigation">
+      <a href="index.html">Home</a>
+      <a href="#identity">Identity</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="button button-light header-action" href="#workspace">View demo <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
+  </header>
+
+  <main id="main">
+    <section class="hero shell surface" aria-labelledby="hero-title">
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="hero-intro">
+        <img class="hero-icon" src="assets/app-icon.svg" width="76" height="76" alt="">
+        <p class="eyebrow hero-label"><span></span> AI CODE HELPER</p>
+        <h1 id="hero-title">Make sense<br>of your code<span>.</span></h1>
+        <p class="hero-description">Read unfamiliar code, ask better questions, and find your<br class="desktop-break"> next step with syntaX, right in your browser.</p>
+        <a class="button button-dark hero-action" href="#workspace">Explore the workspace <span class="arrow arrow-down-right" aria-hidden="true"></span></a>
+      </div>
+
+      <figure id="workspace" class="editor" aria-labelledby="editor-caption">
+        <figcaption class="editor-toolbar" id="editor-caption">
+          <span class="window-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="window-title">Java playground</span>
+          <span class="window-status"><i aria-hidden="true"></i> Sample workspace</span>
+        </figcaption>
+        <div class="editor-body">
+          <div class="editor-code">
+            <div class="editor-tabbar"><span class="editor-tab"><span class="file-icon" aria-hidden="true">J</span> Main.java</span></div>
+            <pre tabindex="0" aria-label="Main.java example"><code><span class="code-line"><span class="syntax-keyword">public class</span> <span class="syntax-type">Main</span> {</span>
+<span class="code-line">  <span class="syntax-keyword">public static void</span> <span class="syntax-function">main</span>(<span class="syntax-type">String</span>[] args) {</span>
+<span class="code-line">    <span class="syntax-type">String</span>[] names = {<span class="syntax-string">"Ada"</span>, <span class="syntax-string">"Linus"</span>};</span>
+<span class="code-line"> </span>
+<span class="code-line code-line-active">    <span class="syntax-keyword">for</span> (<span class="syntax-type">String</span> name : names) {</span>
+<span class="code-line code-line-active">      System.out.<span class="syntax-function">println</span>(<span class="syntax-string">"Hello, "</span> + name);</span>
+<span class="code-line code-line-active">    }</span>
+<span class="code-line">  }</span>
+<span class="code-line">}</span></code></pre>
+            <div class="editor-statusbar"><span>Java</span><span>UTF-8</span></div>
+          </div>
+          <aside class="editor-note" aria-labelledby="explanation-title">
+            <div class="note-bar"><img src="assets/app-icon.svg" width="23" height="23" alt=""><span>syntaX assistant</span></div>
+            <div class="note-content">
+              <span class="chip chip-accent"><span aria-hidden="true">✦</span> Explanation</span>
+              <h2 id="explanation-title">What does this loop do?</h2>
+              <p>The <code>for</code> loop visits each name in the array. On each pass, <code>name</code> holds the current value and <code>println</code> prints a greeting.</p>
+              <div class="sample-output"><span>Output</span><pre>Hello, Ada<br>Hello, Linus</pre></div>
+            </div>
+          </aside>
+        </div>
+      </figure>
+    </section>
+
+    <section class="identity shell" id="identity" aria-labelledby="identity-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow section-label">IDENTITY</p>
+          <h2 id="identity-title">Meet your code sidekick.</h2>
+        </div>
+        <p>The X in syntaX is a character of its own.</p>
+      </div>
+      <div class="identity-grid">
+        <figure class="art-tile art-tile-dark">
+          <img class="neutral-art" src="assets/mascot-neutral.png" width="440" height="440" alt="Warm red X mascot with two cream eyes on black">
+          <figcaption class="eyebrow">NEUTRAL <span>ON BLACK</span></figcaption>
+        </figure>
+        <figure class="art-tile art-tile-light">
+          <img class="neutral-art" src="assets/mascot-neutral.png" width="440" height="440" alt="Warm red X mascot with two cream eyes on white">
+          <figcaption class="eyebrow">NEUTRAL <span>ON WHITE</span></figcaption>
+        </figure>
+      </div>
+
+      <div class="identity-specimens">
+        <div class="lockup-specimen">
+          <div class="brand"><img src="assets/app-icon.svg" width="32" height="32" alt=""><span class="wordmark">synta<span>X</span></span></div>
+          <span class="eyebrow">NAVBAR LOCKUP · 32 PX ICON</span>
+        </div>
+        <ul class="swatches" aria-label="Core color tokens">
+          <li><i class="swatch-canvas"></i><span>Canvas</span></li>
+          <li><i class="swatch-panel"></i><span>Panel</span></li>
+          <li><i class="swatch-row"></i><span>FAQ</span></li>
+          <li><i class="swatch-accent"></i><span>Accent</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="peek-section shell" aria-labelledby="peek-title">
+      <div class="peek-stage" aria-hidden="true"><img class="peek-art" src="assets/mascot-neutral.png" width="440" height="440" alt=""></div>
+      <div class="peek-card surface">
+        <img class="peek-hands" src="assets/mascot-hands.svg" width="200" height="48" alt="">
+        <span class="chip chip-accent"><span aria-hidden="true">✦</span> Code explanations</span>
+        <h2 id="peek-title">A little help<br>goes a long way.</h2>
+        <p>Follow what each line does, one idea at a time.</p>
+        <a class="button button-dark" href="#workspace">See the Java example <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
+      </div>
+    </section>
+
+    <section class="faq-section shell" id="faq" aria-labelledby="faq-title">
+      <div class="faq-intro">
+        <p class="eyebrow section-label">FAQ</p>
+        <h2 id="faq-title">Good<br class="desktop-break"> questions.</h2>
+        <div class="glasses-pose">
+          <img src="assets/mascot-neutral.png" width="440" height="440" alt="The syntaX mascot wearing round glasses">
+          <img class="glasses" src="assets/mascot-glasses.svg" width="100" height="50" alt="">
+        </div>
+      </div>
+      <div class="faq-list">
+        <details class="faq-row">
+          <summary><span>What is syntaX?</span><i aria-hidden="true"></i></summary>
+          <p>syntaX is a browser-based AI code helper for reading code and getting explanations in context.</p>
+        </details>
+        <details class="faq-row">
+          <summary><span>Can I copy the Java example?</span><i aria-hidden="true"></i></summary>
+          <p>Yes. Select the sample in the editor and copy it into your own Java workspace.</p>
+        </details>
+        <details class="faq-row">
+          <summary><span>How does the editor fit on mobile?</span><i aria-hidden="true"></i></summary>
+          <p>The explanation moves below the code. You can scroll inside the code pane to read longer lines.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner shell">
+      <div class="footer-copy">
+        <a class="brand" href="#top"><img src="assets/app-icon.svg" width="32" height="32" alt=""><span class="wordmark">synta<span>X</span></span></a>
+        <p>Visual resource kit</p>
+      </div>
+      <a class="button button-light" href="#top">Back to top <span class="arrow arrow-up" aria-hidden="true"></span></a>
+    </div>
+    <div class="footer-crop" aria-hidden="true"><img src="assets/mascot-neutral.png" width="440" height="440" alt=""></div>
+  </footer>
+</body>
+</html>
