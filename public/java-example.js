@@ -1,5 +1,7 @@
+import { buggyLoop, fixedLoop } from "./java-loop-examples.js";
+
 const feature = document.querySelector("#features");
-const controls = [...feature.querySelectorAll(".example-control")];
+const controls = [...feature.querySelectorAll(".example-controls [data-mode]")];
 const operator = feature.querySelector("#loop-operator");
 const access = feature.querySelector("#loop-access");
 const printLine = feature.querySelector("#loop-print-line");
@@ -13,6 +15,7 @@ const error = feature.querySelector("#loop-error");
 const actions = feature.querySelector("#loop-actions");
 const stepButton = feature.querySelector("#loop-step");
 const progress = feature.querySelector("#loop-progress");
+const workspaceLink = feature.querySelector("#loop-workspace-link");
 const array = feature.querySelector(".loop-array");
 const pointer = array.querySelector(".loop-pointer");
 const cells = [...array.querySelectorAll("[data-loop-cell]")];
@@ -26,8 +29,10 @@ names.forEach((name, index) => {
   cells[index].querySelector("strong").textContent = name;
 });
 
-let mode = "trace";
-let step = 0;
+const savedTrace = history.state?.javaTrace;
+let mode = controls.some((control) => control.dataset.mode === savedTrace?.mode) ? savedTrace.mode : "trace";
+let step = Number.isInteger(savedTrace?.step) && savedTrace.step >= 0 && savedTrace.step <= lastStep
+  ? savedTrace.step : 0;
 
 function render() {
   const findingBug = mode === "bug";
@@ -47,7 +52,9 @@ function render() {
     else cell.removeAttribute("aria-current");
   });
 
-  operator.textContent = fixed ? "<" : "<=";
+  const example = fixed ? fixedLoop : buggyLoop;
+  operator.textContent = example.operator;
+  workspaceLink.href = `/workspace?example=${example.id}`;
   operator.classList.toggle("loop-token-bug", findingBug);
   operator.classList.toggle("loop-token-fix", fixed);
   access.classList.toggle("loop-token-error", crashed && !findingBug);
@@ -80,18 +87,23 @@ function render() {
   progress.textContent = `Step ${step + 1} of ${lastStep + 1}`;
 }
 
+function updateTrace() {
+  history.replaceState({ ...history.state, javaTrace: { mode, step } }, "");
+  render();
+}
+
 for (const control of controls) {
   control.addEventListener("click", () => {
     if (control.dataset.mode === mode) return;
     mode = control.dataset.mode;
     step = mode === "trace" ? 0 : lastStep;
-    render();
+    updateTrace();
   });
 }
 
 stepButton.addEventListener("click", () => {
   step = step === lastStep ? 0 : step + 1;
-  render();
+  updateTrace();
 });
 
 render();

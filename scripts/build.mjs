@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { highlightedJavaLoop } from "./java-loop-highlight.mjs";
 
 const root = new URL("../", import.meta.url);
 const types = {
@@ -25,6 +26,7 @@ for (const name of (await readdir(publicDir, { recursive: true, withFileTypes: t
     ? { mime, text: bytes.toString("utf8") }
     : { mime, base64: bytes.toString("base64") };
 }
+assets["/index.html"].text = assets["/index.html"].text.replace("<!--JAVA_LOOP_SOURCE-->", highlightedJavaLoop);
 assets["/"] = assets["/index.html"];
 assets["/visual-kit"] = assets["/visual-kit.html"];
 assets["/workspace.html"].workspace = true;

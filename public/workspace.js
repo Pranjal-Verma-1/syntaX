@@ -1,3 +1,5 @@
+import { buggyLoop, javaLoopExamples } from "./java-loop-examples.js";
+
 const form = document.querySelector("#workspace-form");
 const editor = form.elements.code;
 const analyze = document.querySelector("#analyze-code");
@@ -8,14 +10,12 @@ const placeholder = document.querySelector("#analysis-placeholder");
 const fix = document.querySelector("#analysis-fix");
 let lastAnalysis;
 
-const javaExample = `public class Main {
-  public static void main(String[] args) {
-    String[] names = {"Ada", "Linus"};
-    for (int i = 0; i <= names.length; i++) {
-      System.out.println(names[i]);
-    }
-  }
-}`;
+const javaExample = buggyLoop.source;
+const requestedExample = javaLoopExamples.get(new URLSearchParams(window.location.search).get("example"));
+if (requestedExample) {
+  editor.value = requestedExample.source;
+  form.elements.action.value = requestedExample.action;
+}
 
 function markAnswer() {
   if (!lastAnalysis) return;

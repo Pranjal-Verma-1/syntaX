@@ -92,15 +92,7 @@
         <div class="editor-body">
           <div class="editor-code">
             <div class="editor-tabbar"><span class="editor-tab"><span class="file-icon" aria-hidden="true">J</span> Main.java</span></div>
-            <pre tabindex="0" aria-label="Interactive Main.java example"><code><span class="code-line"><span class="syntax-keyword">public class</span> <span class="syntax-type">Main</span> {</span>
-<span class="code-line">  <span class="syntax-keyword">public static void</span> <span class="syntax-function">main</span>(<span class="syntax-type">String</span>[] args) {</span>
-<span class="code-line">    <span class="syntax-type">String</span>[] names = {<span class="syntax-string" data-loop-name>"Ada"</span>, <span class="syntax-string" data-loop-name>"Linus"</span>};</span>
-<span class="code-line">    <span class="syntax-keyword">for</span> (<span class="syntax-keyword">int</span> i = 0;</span>
-<span class="code-line" id="loop-condition-line">         i <span id="loop-operator">&lt;=</span> names.length; i++) {</span>
-<span class="code-line code-line-active" id="loop-print-line">      System.out.<span class="syntax-function">println</span>(<span id="loop-access">names[i]</span>);</span>
-<span class="code-line">    }</span>
-<span class="code-line">  }</span>
-<span class="code-line">}</span></code></pre>
+            <pre tabindex="0" aria-label="Interactive Main.java example"><code><!--JAVA_LOOP_SOURCE--></code></pre>
             <div class="editor-statusbar"><span>Java</span><span>UTF-8</span></div>
           </div>
           <aside class="editor-note" aria-label="Java example explanation">
@@ -128,6 +120,7 @@
                 <button class="button button-dark" id="loop-step" type="button">Next iteration</button>
                 <span id="loop-progress">Step 1 of 3</span>
               </div>
+              <a class="button example-control loop-workspace-link" id="loop-workspace-link" href="/workspace?example=loop-bug">Try this in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
             </div>
           </aside>
         </div>
@@ -184,7 +177,7 @@
     </div>
     <div class="footer-crop" aria-hidden="true"><img src="assets/mascot-neutral.png" width="440" height="440" alt=""></div>
   </footer>
-  <script src="java-example.js" defer></script>
+  <script src="java-example.js" type="module"></script>
   <script src="homepage-motion.js" defer></script>
 </body>
 </html>
