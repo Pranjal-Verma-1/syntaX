@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="56" viewBox="0 0 100 56">
+  <defs>
+    <linearGradient id="rim" x2=".45" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#534145"/>
+      <stop offset=".52" stop-color="#271f23"/>
+      <stop offset="1" stop-color="#140e10"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#rim)" stroke-width="3.3" stroke-linecap="round">
+    <path d="M7 23l4 1m78 0 4-1m-46 4c2-3 4-3 6 0"/>
+    <ellipse cx="29" cy="28" rx="18" ry="23" transform="rotate(9 29 28)"/>
+    <ellipse cx="71" cy="28" rx="18" ry="23" transform="rotate(-9 71 28)"/>
+  </g>
+  <path d="M18 13c3-4 7-6 11-6m33 6c3-4 7-6 11-6" fill="none" stroke="#ffebda" stroke-opacity=".5" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="48" viewBox="0 0 200 48">
+  <defs>
+    <radialGradient id="clay" cx=".43" cy=".17" r=".82" gradientUnits="objectBoundingBox">
+      <stop stop-color="#ff7953"/>
+      <stop offset=".54" stop-color="#f84a32"/>
+      <stop offset="1" stop-color="#b42019"/>
+    </radialGradient>
+    <path id="hand" d="M8 20C12 9 22 4 34 5c12 1 23 8 25 18 2 8-1 14-7 16-3 1-6 0-8-1-3 4-10 5-14 1-4 3-10 2-13-2-8 0-13-7-9-17Z"/>
+    <path id="creases" d="M18 30c-1 3-1 5-1 7m13-5c-1 3-1 5 0 7m15-8c0 3-1 5-1 7"/>
+  </defs>
+  <g fill="url(#clay)">
+    <use href="#hand"/>
+    <use href="#hand" transform="translate(200 0) scale(-1 1)"/>
+  </g>
+  <g fill="none" stroke="#b0271b" stroke-opacity=".6" stroke-width="1.35" stroke-linecap="round">
+    <use href="#creases"/>
+    <use href="#creases" transform="translate(200 0) scale(-1 1)"/>
+  </g>
+</svg>
