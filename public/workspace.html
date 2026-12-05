@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080808">
+  <meta name="description" content="Paste code into the syntaX workspace to get an explanation, find a bug, or see a suggested fix.">
+  <title>Workspace · syntaX</title>
+  <link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/workspace.js" defer></script>
+</head>
+<body class="workspace-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header shell">
+    <a class="brand" href="/" aria-label="syntaX home">
+      <img src="/assets/app-icon.svg" width="32" height="32" alt="">
+      <span class="wordmark">synta<span>X</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="/">Home</a>
+      <a href="/#features">Features</a>
+      <a href="/workspace" aria-current="page">Workspace</a>
+    </nav>
+    <a class="button button-light header-action" href="/#features">View demo <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
+  </header>
+
+  <main id="main" class="workspace-shell shell surface">
+    <div class="workspace-heading">
+      <h1>Try your own code<span>.</span></h1>
+      <p>Paste a snippet to get an explanation, look for a bug, or see a suggested fix.</p>
+    </div>
+
+    <form class="editor workspace-editor" id="workspace-form" novalidate>
+      <div class="editor-toolbar">
+        <span class="window-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="window-title">Code workspace</span>
+      </div>
+      <div class="editor-body">
+        <div class="editor-code workspace-code">
+          <div class="editor-tabbar">
+            <label class="editor-tab" for="source-code">
+              <span class="file-icon" aria-hidden="true">&lt;/&gt;</span> Your code
+            </label>
+            <button type="button" class="load-example" id="load-example">Load Java example</button>
+          </div>
+          <textarea id="source-code" name="code" aria-describedby="code-help" placeholder="Paste your code here…" cols="40" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="12000" wrap="off" required></textarea>
+          <p class="editor-statusbar" id="code-help">Sent as text when you select Analyze code.</p>
+        </div>
+
+        <section class="editor-note workspace-assistant" aria-labelledby="assistant-label">
+          <div class="note-bar">
+            <img src="/assets/app-icon.svg" width="23" height="23" alt="">
+            <span id="assistant-label">syntaX assistant</span>
+          </div>
+          <div class="note-content">
+            <fieldset class="analysis-options">
+              <legend>What should syntaX do?</legend>
+              <div class="analysis-actions">
+                <label><input type="radio" name="action" value="explain" checked><span class="button example-control">Explain</span></label>
+                <label><input type="radio" name="action" value="find-bug"><span class="button example-control">Find a bug</span></label>
+                <label><input type="radio" name="action" value="suggest-fix"><span class="button example-control">Suggest a fix</span></label>
+              </div>
+            </fieldset>
+            <button type="submit" class="button button-dark analyze-button" id="analyze-code">Analyze code</button>
+
+            <!--AI_SETUP-->
+            <p class="analysis-status" id="analysis-status" role="status"></p>
+            <div class="analysis-result" id="analysis-result" aria-live="polite">
+              <p id="analysis-placeholder">Your analysis will appear here.</p>
+              <div id="analysis-answer" hidden>
+                <p class="chip chip-accent stale-label" id="analysis-stale" hidden></p>
+                <h2 id="analysis-summary"></h2>
+                <p class="analysis-explanation" id="analysis-explanation"></p>
+                <div id="analysis-fix" hidden>
+                  <h3>Suggested edit</h3>
+                  <pre><code id="analysis-correction"></code></pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

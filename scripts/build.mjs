@@ -1,0 +1,41 @@
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { extname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = new URL("../", import.meta.url);
+const types = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".txt": "text/plain; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".woff2": "font/woff2",
+};
+const publicDir = fileURLToPath(new URL("public/", root));
+const assets = {};
+for (const name of (await readdir(publicDir, { recursive: true, withFileTypes: true }))
+  .filter((entry) => entry.isFile())
+  .map((entry) => relative(publicDir, join(entry.parentPath, entry.name)))
+  .sort()) {
+  const mime = types[extname(name)];
+  if (!mime) throw new Error(`Unsupported asset: ${name}`);
+  const bytes = await readFile(new URL(`public/${name}`, root));
+  assets[`/${name}`] = mime.startsWith("text/")
+    ? { mime, text: bytes.toString("utf8") }
+    : { mime, base64: bytes.toString("base64") };
+}
+assets["/"] = assets["/index.html"];
+assets["/visual-kit"] = assets["/visual-kit.html"];
+assets["/workspace.html"].workspace = true;
+assets["/workspace"] = assets["/workspace.html"];
+assets["/workspace/"] = assets["/workspace.html"];
+
+const worker = await readFile(new URL("worker/index.js", root), "utf8");
+const manifest = await readFile(new URL(".openai/hosting.json", root));
+await mkdir(new URL("dist/server/", root), { recursive: true });
+await mkdir(new URL("dist/.openai/", root), { recursive: true });
+await Promise.all([
+  writeFile(new URL("dist/server/index.js", root), `const assets = ${JSON.stringify(assets)};\n${worker}`),
+  writeFile(new URL("dist/.openai/hosting.json", root), manifest),
+]);
