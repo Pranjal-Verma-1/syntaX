@@ -783,6 +783,8 @@ h1 > span { color: var(--accent); }
 .analysis-actions .button { padding-inline: .72rem; font-size: .76rem; }
 .analysis-actions input:checked + .button { border-color: var(--ink); background: var(--ink); color: var(--on-dark); }
 .analysis-actions input:focus-visible + .button { outline: 2px solid var(--focus); outline-offset: 2px; }
+.note-content .analysis-disclosure { margin-top: .8rem; }
+.analysis-disclosure a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: .16em; }
 .analyze-button { margin-top: .85rem; cursor: pointer; font-family: inherit; }
 .analyze-button:disabled { opacity: .62; cursor: wait; }
 .note-content .analysis-status { margin-top: .9rem; }
