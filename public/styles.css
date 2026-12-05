@@ -840,3 +840,22 @@ h1 > span { color: var(--accent); }
   user-select: text;
   overscroll-behavior-x: contain;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  #features.home-revealing .feature-heading > div,
+  #features.home-revealing .example-controls {
+    --home-rise-distance: 12px;
+    animation: home-rise 300ms ease-out;
+  }
+
+  .peek-section.home-revealing .peek-art,
+  .peek-section.home-revealing .peek-hands {
+    --home-rise-distance: 10px;
+    animation: home-rise 340ms ease-out;
+  }
+}
+
+@keyframes home-rise {
+  from { translate: 0 var(--home-rise-distance); opacity: .86; }
+  to { translate: none; opacity: 1; }
+}
