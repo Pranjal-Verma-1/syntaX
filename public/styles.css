@@ -859,3 +859,80 @@ h1 > span { color: var(--accent); }
   from { translate: 0 var(--home-rise-distance); opacity: .86; }
   to { translate: none; opacity: 1; }
 }
+
+.loop-array {
+  --array-pointer: 16.6667%;
+  --array-accent: var(--accent-ink);
+  margin-top: .85rem;
+}
+.loop-array[data-index="1"] { --array-pointer: 50%; }
+.loop-array[data-index="2"] { --array-pointer: 83.3333%; }
+.loop-array[data-state="stopped"] { --array-accent: #316748; }
+.loop-array-label {
+  color: var(--muted);
+  font: 700 .72rem/1.2 var(--font-mono);
+}
+.loop-array-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-top: 1.75rem;
+}
+.loop-pointer {
+  position: absolute;
+  top: 0;
+  left: var(--array-pointer);
+  transform: translateX(-50%);
+  padding: .2rem .42rem;
+  border-radius: var(--radius-pill);
+  background: var(--array-accent);
+  color: #fff;
+  font: 700 .7rem/1.2 var(--font-mono);
+  white-space: nowrap;
+}
+.loop-pointer::after {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: .25rem solid transparent;
+  border-top-color: var(--array-accent);
+  content: "";
+}
+.loop-cell {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-width: 0;
+  min-height: 3.1rem;
+  margin-inline: .16rem;
+  padding: .3rem .2rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  background: #fff;
+  font: .72rem/1.25 var(--font-mono);
+  text-align: center;
+}
+.loop-cell > span { color: var(--muted); font-size: .66rem; }
+.loop-cell[aria-current] {
+  border-color: var(--array-accent);
+  background: var(--accent-soft);
+}
+.loop-cell-missing {
+  border-style: dashed;
+  background: transparent;
+  color: var(--muted);
+  text-wrap: balance;
+}
+.loop-cell-missing[aria-current] { color: var(--array-accent); }
+.loop-array[data-state="stopped"] .loop-cell-missing { background: #edf5ef; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .loop-array:not([data-index="0"]) .loop-pointer { transition: left 180ms ease-out; }
+  #features.loop-crashed .feature-mascot { animation: loop-error-tilt 420ms ease-in-out; }
+}
+
+@keyframes loop-error-tilt {
+  0%, 100% { rotate: none; }
+  42% { rotate: -8deg; }
+}

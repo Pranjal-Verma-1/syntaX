@@ -94,9 +94,9 @@
             <div class="editor-tabbar"><span class="editor-tab"><span class="file-icon" aria-hidden="true">J</span> Main.java</span></div>
             <pre tabindex="0" aria-label="Interactive Main.java example"><code><span class="code-line"><span class="syntax-keyword">public class</span> <span class="syntax-type">Main</span> {</span>
 <span class="code-line">  <span class="syntax-keyword">public static void</span> <span class="syntax-function">main</span>(<span class="syntax-type">String</span>[] args) {</span>
-<span class="code-line">    <span class="syntax-type">String</span>[] names = {<span class="syntax-string">"Ada"</span>, <span class="syntax-string">"Linus"</span>};</span>
+<span class="code-line">    <span class="syntax-type">String</span>[] names = {<span class="syntax-string" data-loop-name>"Ada"</span>, <span class="syntax-string" data-loop-name>"Linus"</span>};</span>
 <span class="code-line">    <span class="syntax-keyword">for</span> (<span class="syntax-keyword">int</span> i = 0;</span>
-<span class="code-line">         i <span id="loop-operator">&lt;=</span> names.length; i++) {</span>
+<span class="code-line" id="loop-condition-line">         i <span id="loop-operator">&lt;=</span> names.length; i++) {</span>
 <span class="code-line code-line-active" id="loop-print-line">      System.out.<span class="syntax-function">println</span>(<span id="loop-access">names[i]</span>);</span>
 <span class="code-line">    }</span>
 <span class="code-line">  }</span>
@@ -110,8 +110,17 @@
                 <span class="chip chip-accent" id="loop-context">Iteration 1 · i = 0</span>
                 <h3 id="loop-title">Printing Ada</h3>
                 <p id="loop-explanation">The condition is true. Java reads names[0] and prints Ada.</p>
+                <div class="loop-array" aria-label="names array" data-index="0" data-state="reading">
+                  <span class="loop-array-label">names</span>
+                  <div class="loop-array-track">
+                    <span class="loop-pointer" aria-hidden="true">i = 0</span>
+                    <div class="loop-cell" data-loop-cell aria-current="true"><span>[0]</span><strong>Ada</strong></div>
+                    <div class="loop-cell" data-loop-cell><span>[1]</span><strong>Linus</strong></div>
+                    <div class="loop-cell loop-cell-missing" data-loop-cell>No element at [2]</div>
+                  </div>
+                </div>
                 <div class="sample-output loop-output">
-                  <span>Output</span>
+                  <span id="loop-output-label">Output</span>
                   <pre><span id="loop-output">Ada</span><span class="loop-error" id="loop-error" hidden></span></pre>
                 </div>
               </div>
