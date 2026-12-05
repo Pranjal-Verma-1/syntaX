@@ -1,3 +1,4 @@
+import { enhanceCodeEditor } from "./workspace-code-editor.js";
 import { buggyLoop, javaLoopExamples } from "./java-loop-examples.js";
 
 const form = document.querySelector("#workspace-form");
@@ -16,6 +17,7 @@ if (requestedExample) {
   editor.value = requestedExample.source;
   form.elements.action.value = requestedExample.action;
 }
+enhanceCodeEditor(editor);
 
 function markAnswer() {
   if (!lastAnalysis) return;

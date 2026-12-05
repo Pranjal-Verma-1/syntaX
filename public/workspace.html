@@ -44,7 +44,10 @@
             </label>
             <button type="button" class="load-example" id="load-example">Load Java example</button>
           </div>
-          <textarea id="source-code" name="code" aria-describedby="code-help" placeholder="Paste your code here…" cols="40" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="12000" wrap="off" required></textarea>
+          <div class="workspace-source">
+            <div class="workspace-source-preview" aria-hidden="true" hidden><div class="workspace-source-lines"></div></div>
+            <textarea id="source-code" name="code" aria-describedby="code-help" placeholder="Paste your code here…" cols="40" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="12000" wrap="soft" required></textarea>
+          </div>
           <p class="editor-statusbar" id="code-help">Your code is submitted as text.</p>
         </div>
 
