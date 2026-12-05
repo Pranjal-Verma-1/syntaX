@@ -5,7 +5,7 @@ const setupMessage = "AI analysis is unavailable. The Site is missing the server
 const actions = new Map([
   ["explain", "Explain what this exact snippet does. Use its actual identifiers, literals, and outputs when relevant."],
   ["find-bug", "Look for a concrete bug in this snippet. Quote the relevant expression and explain exactly when and why it fails. If no particular bug is evident, say so and describe any assumptions."],
-  ["suggest-fix", "Identify a concrete problem and provide the smallest useful correction. Put only the relevant replacement code in correction and explain why it works. If there is no evident bug, leave correction empty and say so."],
+  ["suggest-fix", "Identify a concrete problem and provide the smallest useful correction. Put the replacement in correction as a fenced code block with the snippet’s original indentation and line breaks. For a loop, include the corrected loop header and body. Explain the change separately in explanation. If there is no evident bug, leave correction empty and say so."],
 ]);
 const resultFields = {
   summary: { type: "string" },

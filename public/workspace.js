@@ -30,6 +30,76 @@ function setStatus(message, error = false) {
   status.toggleAttribute("data-error", error);
 }
 
+function appendProse(container, text) {
+  if (!text.trim()) return;
+  const paragraph = document.createElement("p");
+  paragraph.textContent = text.trim();
+  container.append(paragraph);
+}
+
+function appendCode(container, text, canCopy) {
+  if (!text.trim()) return;
+  const block = document.createElement("div");
+  block.className = "analysis-code-block";
+
+  if (canCopy) {
+    const toolbar = document.createElement("div");
+    toolbar.className = "analysis-code-toolbar";
+    const feedback = document.createElement("span");
+    feedback.setAttribute("role", "status");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button example-control";
+    button.textContent = "Copy code";
+    let copying = false;
+    button.addEventListener("click", async () => {
+      if (copying) return;
+      copying = true;
+      feedback.textContent = "";
+      button.textContent = "Copy code";
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = "Copied";
+        feedback.textContent = "Code copied.";
+      } catch {
+        feedback.textContent = "Couldn’t copy. Select the code to copy it manually.";
+      } finally {
+        copying = false;
+      }
+    });
+    toolbar.append(button, feedback);
+    block.append(toolbar);
+  }
+
+  const pre = document.createElement("pre");
+  pre.tabIndex = 0;
+  pre.setAttribute("aria-label", "Code block");
+  const code = document.createElement("code");
+  code.textContent = text;
+  pre.append(code);
+  block.append(pre);
+  container.append(block);
+}
+
+function renderAnalysisText(container, text, canCopy, isCorrection = false) {
+  container.replaceChildren();
+  const fences = /^ {0,3}(`{3,}|~{3,})[^\r\n]*\r?\n([\s\S]*?)^ {0,3}\1[ \t]*(?=\r?$)/gm;
+  let end = 0;
+  for (const match of text.matchAll(fences)) {
+    appendProse(container, text.slice(end, match.index));
+    appendCode(container, match[2].replace(/\r?\n$/, ""), canCopy);
+    end = match.index + match[0].length;
+  }
+
+  // A correction may also contain plain source without Markdown fences.
+  const hasSourceSyntax = /[;{}][ \t]*$|^[ \t]*(?:return|import|throw|def|class|for|if)\b[^\r\n]*[(:]|^[ \t]*[\w.$()[\]]+[ \t]*(?:===?|!==?|[<>]=?|[+*/-]?=)[ \t]*[\w.$()[\]]+[ \t]*$/m;
+  if (end === 0 && isCorrection && hasSourceSyntax.test(text)) {
+    appendCode(container, text, canCopy);
+  } else {
+    appendProse(container, text.slice(end));
+  }
+}
+
 editor.addEventListener("input", () => {
   if (editor.hasAttribute("aria-invalid")) {
     editor.removeAttribute("aria-invalid");
@@ -79,9 +149,11 @@ form.addEventListener("submit", async (event) => {
 
     lastAnalysis = submission;
     document.querySelector("#analysis-summary").textContent = result.summary;
-    document.querySelector("#analysis-explanation").textContent = result.explanation;
-    document.querySelector("#analysis-correction").textContent = result.correction;
-    fix.hidden = !result.correction;
+    const canCopy = submission.action === "suggest-fix";
+    renderAnalysisText(document.querySelector("#analysis-explanation"), result.explanation, canCopy);
+    const correction = document.querySelector("#analysis-correction");
+    renderAnalysisText(correction, result.correction, canCopy, true);
+    fix.hidden = !correction.childElementCount;
     placeholder.hidden = true;
     answer.hidden = false;
     markAnswer();
