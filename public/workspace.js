@@ -57,7 +57,6 @@ const linkedLanguage = params.get("language");
 answerLanguage.value = readAnswerLanguage() ?? "en";
 if ((requestedExample === originalMarks || requestedExample === fixedMarks) && isAnswerLanguage(linkedLanguage)) {
   answerLanguage.value = linkedLanguage;
-  saveAnswerLanguage(linkedLanguage);
 }
 answerLanguage.addEventListener("change", () => saveAnswerLanguage(answerLanguage.value));
 

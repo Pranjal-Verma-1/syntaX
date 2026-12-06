@@ -1,7 +1,8 @@
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { originalMarks } from "../public/java-examples.js";
+import { fixedMarks, originalMarks } from "../public/java-examples.js";
+import { marksExplanations } from "../public/marks-explanations.js";
 import { workspaceCodeLimit } from "../public/workspace-draft.js";
 import { highlightedGreeting, highlightedJavaLoop, highlightedMarks, highlightedFixedMarks } from "./java-highlight.mjs";
 
@@ -31,10 +32,8 @@ for (const name of (await readdir(publicDir, { recursive: true, withFileTypes: t
 assets["/index.html"].text = assets["/index.html"].text
   .replace("<!--JAVA_GREETING_SOURCE-->", highlightedGreeting)
   .replace("<!--JAVA_LOOP_SOURCE-->", highlightedJavaLoop)
-  .replace("<!--MARKS_SOURCE-->", highlightedMarks)
-  .replace("<!--MARKS_FIXED_SOURCE-->", highlightedFixedMarks)
-  .replace("<!--MARKS_OUTPUT-->", originalMarks.output)
-  .replace("<!--MARKS_LINK-->", `/workspace?example=${originalMarks.id}`);
+  .replace("<!--MARKS_ORIGINAL_SOURCE-->", highlightedMarks)
+  .replace("<!--MARKS_FIXED_SOURCE-->", highlightedFixedMarks);
 assets["/"] = assets["/index.html"];
 assets["/visual-kit"] = assets["/visual-kit.html"];
 assets["/workspace.html"].text = assets["/workspace.html"].text.replace("__WORKSPACE_CODE_LIMIT__", String(workspaceCodeLimit));
@@ -43,10 +42,18 @@ assets["/workspace"] = assets["/workspace.html"];
 assets["/workspace/"] = assets["/workspace.html"];
 
 const worker = await readFile(new URL("worker/index.js", root), "utf8");
+const marksPreview = {
+  defaultExample: originalMarks.id,
+  examples: {
+    [originalMarks.id]: { source: highlightedMarks, output: originalMarks.output, fixed: false },
+    [fixedMarks.id]: { source: highlightedFixedMarks, output: fixedMarks.output, fixed: true },
+  },
+  explanations: marksExplanations,
+};
 const manifest = await readFile(new URL(".openai/hosting.json", root));
 await mkdir(new URL("dist/server/", root), { recursive: true });
 await mkdir(new URL("dist/.openai/", root), { recursive: true });
 await Promise.all([
-  writeFile(new URL("dist/server/index.js", root), `const assets = ${JSON.stringify(assets)};\nconst maxCodeLength = ${workspaceCodeLimit};\n${worker}`),
+  writeFile(new URL("dist/server/index.js", root), `const assets = ${JSON.stringify(assets)};\nconst marksPreview = ${JSON.stringify(marksPreview)};\nconst maxCodeLength = ${workspaceCodeLimit};\n${worker}`),
   writeFile(new URL("dist/.openai/hosting.json", root), manifest),
 ]);

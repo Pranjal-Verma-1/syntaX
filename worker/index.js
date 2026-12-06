@@ -250,9 +250,30 @@ async function analyze(request, env) {
   }
 }
 
+function renderMarksPreview(html, params) {
+  const requestedExample = params.get("example");
+  const example = Object.hasOwn(marksPreview.examples, requestedExample)
+    ? requestedExample : marksPreview.defaultExample;
+  const requestedLanguage = params.get("lang");
+  const sharedLanguage = Object.hasOwn(marksPreview.explanations, requestedLanguage) ? requestedLanguage : "";
+  const language = sharedLanguage || "en";
+  const { source, output, fixed } = marksPreview.examples[example];
+  const workspace = `/workspace?example=${example}${sharedLanguage ? `&amp;language=${sharedLanguage}` : ""}`;
+  return html
+    .replace("<!--MARKS_EXAMPLE-->", example)
+    .replace("<!--MARKS_SHARED_LANGUAGE-->", sharedLanguage)
+    .replace("<!--MARKS_SOURCE-->", source)
+    .replace("<!--MARKS_OUTPUT-->", output)
+    .replace("<!--MARKS_EXPLANATION_LANG-->", language === "hinglish" ? "hi-Latn" : "en")
+    .replace("<!--MARKS_EXPLANATION-->", marksPreview.explanations[language][Number(fixed)])
+    .replace("<!--MARKS_HINGLISH_SELECTED-->", language === "hinglish" ? " selected" : "")
+    .replace("<!--MARKS_TOGGLE-->", fixed ? "Undo" : "Apply fix")
+    .replace("<!--MARKS_LINK-->", workspace);
+}
+
 export default {
   async fetch(request, env = {}) {
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
     if (pathname === "/api/analyze") return analyze(request, env);
 
     if (request.method !== "GET" && request.method !== "HEAD") {
@@ -262,6 +283,9 @@ export default {
     if (!file) return new Response("Page not found", { status: 404 });
 
     let body = request.method === "HEAD" ? null : file.text ?? Uint8Array.from(atob(file.base64), (byte) => byte.charCodeAt(0));
+    if (body && (pathname === "/" || pathname === "/index.html")) {
+      body = renderMarksPreview(body, searchParams);
+    }
     if (file.workspace && body) {
       const setup = env.GEMINI_API_KEY?.trim() ? "" : [
         '<div class="analysis-setup">',

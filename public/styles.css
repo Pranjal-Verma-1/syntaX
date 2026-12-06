@@ -1183,6 +1183,28 @@ h1 > span { color: var(--accent); }
 }
 #preview-a-fix .marks-actions .button { margin: 0; }
 #marks-toggle { min-width: 6.8rem; cursor: pointer; font-family: inherit; }
+#marks-copy-link { cursor: pointer; font-family: inherit; }
+#preview-a-fix .marks-copy-status { margin-top: .65rem; font-size: .88rem; }
+#preview-a-fix .marks-copy-status:empty { margin: 0; }
+.marks-link-fallback[hidden] { display: none; }
+.marks-link-fallback {
+  display: grid;
+  gap: .35rem;
+  width: min(100%, 31rem);
+  margin-top: .5rem;
+  text-align: start;
+  font-size: .88rem;
+}
+.marks-link-fallback input {
+  width: 100%;
+  min-width: 0;
+  padding: .55rem .7rem;
+  border: 1px solid currentColor;
+  border-radius: .55rem;
+  background: var(--panel);
+  color: var(--ink);
+  font: 1rem var(--font-sans);
+}
 
 .home-footer {
   background: var(--canvas);

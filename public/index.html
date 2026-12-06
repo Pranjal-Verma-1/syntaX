@@ -125,7 +125,7 @@
       </figure>
     </section>
 
-    <section class="peek-section shell" id="preview-a-fix" aria-labelledby="peek-title">
+    <section class="peek-section shell" id="preview-a-fix" aria-labelledby="peek-title" data-example="<!--MARKS_EXAMPLE-->" data-shared-language="<!--MARKS_SHARED_LANGUAGE-->">
       <div class="peek-stage" aria-hidden="true"><img class="peek-art" src="assets/mascot-neutral.png" width="440" height="440" alt=""></div>
       <div class="peek-card surface">
         <img class="peek-hands" src="assets/mascot-hands.svg" width="200" height="48" alt="">
@@ -137,21 +137,28 @@
           </div>
           <figcaption class="marks-output">Output: <output id="marks-output"><!--MARKS_OUTPUT--></output></figcaption>
         </figure>
-        <p class="marks-explanation" id="marks-explanation" aria-live="polite"></p>
+        <p class="marks-explanation" id="marks-explanation" lang="<!--MARKS_EXPLANATION_LANG-->" aria-live="polite"><!--MARKS_EXPLANATION--></p>
+        <template id="marks-original-code"><!--MARKS_ORIGINAL_SOURCE--></template>
         <template id="marks-fixed-code"><!--MARKS_FIXED_SOURCE--></template>
         <div class="answer-language marks-language">
           <label for="marks-language">Answer language</label>
           <span class="answer-language-select">
             <select id="marks-language" aria-describedby="marks-language-description">
               <option value="en">English</option>
-              <option value="hinglish">Hinglish</option>
+              <option value="hinglish"<!--MARKS_HINGLISH_SELECTED-->>Hinglish</option>
             </select>
           </span>
           <span id="marks-language-description" hidden>Hinglish is Hindi in Roman script. This choice also applies when you open the example in the workspace.</span>
         </div>
         <div class="marks-actions">
-          <button class="button button-dark" id="marks-toggle" type="button">Apply fix</button>
+          <button class="button button-dark" id="marks-toggle" type="button"><!--MARKS_TOGGLE--></button>
           <a class="button example-control" id="marks-workspace" href="<!--MARKS_LINK-->">Open in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
+          <button class="button example-control" id="marks-copy-link" type="button">Copy example link</button>
+        </div>
+        <p class="marks-copy-status" id="marks-copy-status" role="status"></p>
+        <div class="marks-link-fallback" id="marks-link-fallback" hidden>
+          <label for="marks-link-url">Example link</label>
+          <input id="marks-link-url" type="url" readonly>
         </div>
       </div>
     </section>
