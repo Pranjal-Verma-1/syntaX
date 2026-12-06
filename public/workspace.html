@@ -83,7 +83,12 @@
             <div class="code-search-actions">
               <button type="button" class="load-example" id="code-search-prev" aria-label="Previous match" disabled>Previous</button>
               <button type="button" class="load-example" id="code-search-next" aria-label="Next match" disabled>Next</button>
+              <button type="button" class="load-example" id="code-replace-toggle" aria-expanded="false" aria-controls="code-replace">Replace</button>
               <button type="button" class="load-example" id="code-search-close" aria-label="Close search">Close</button>
+            </div>
+            <div class="code-replace" id="code-replace" hidden>
+              <input id="code-replace-text" type="text" aria-label="Replacement text" placeholder="Replace with" spellcheck="false" autocapitalize="off" autocomplete="off">
+              <button type="button" class="load-example" id="code-replace-match" disabled>Replace this match</button>
             </div>
           </div>
           <div class="workspace-source">
