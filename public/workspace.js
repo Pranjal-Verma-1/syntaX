@@ -13,6 +13,8 @@ const downloadButton = document.querySelector("#download-java-file");
 const downloadName = document.querySelector("#download-name");
 const downloadNameField = document.querySelector("#download-name-field");
 const fileFeedback = document.querySelector("#editor-file-feedback");
+const loadExample = document.querySelector("#load-example");
+const examplePicker = document.querySelector("#java-example-picker");
 const answerLanguage = document.querySelector("#answer-language");
 const analyze = document.querySelector("#analyze-code");
 const explainSelection = document.querySelector("#explain-selection");
@@ -47,7 +49,6 @@ let pendingEdit;
 let appliedSource = null;
 let applyError = "";
 
-const javaExample = buggyLoop.source;
 function exampleFile(example) {
   return { name: example.filename, origin: "example", lineEnding: "\n" };
 }
@@ -87,7 +88,7 @@ function showSourceFile(file) {
   if (!sourceFile) downloadName.value = file.name;
 }
 
-function loadEditorSource(code, file, restoring = false) {
+function loadEditorSource(code, file, { restoring = false, action } = {}) {
   const changed = editor.value !== code;
   if (changed && editor.value !== loadedSource &&
       !window.confirm(`Replace your edited code with ${file.name}?`)) return false;
@@ -96,6 +97,7 @@ function loadEditorSource(code, file, restoring = false) {
   draftReplacementDeclined = false;
   loadedSource = code;
   showSourceFile(file);
+  if (action) form.elements.action.value = action;
   fileFeedback.textContent = "";
   if (changed) {
     editor.value = code;
@@ -141,7 +143,7 @@ function sameDraft(a, b) {
 }
 
 document.querySelector("#restore-draft").addEventListener("click", () => {
-  if (savedDraft && loadEditorSource(savedDraft.code, savedDraft, true)) fileChoice++;
+  if (savedDraft && loadEditorSource(savedDraft.code, savedDraft, { restoring: true })) fileChoice++;
 });
 
 document.querySelector("#discard-draft").addEventListener("click", () => {
@@ -414,9 +416,30 @@ editor.addEventListener("input", () => {
   markAnswer();
 });
 form.addEventListener("change", markAnswer);
-document.querySelector("#load-example").addEventListener("click", () => {
-  if (loadEditorSource(javaExample, exampleFile(buggyLoop))) fileChoice++;
+
+function closeExamplePicker() {
+  examplePicker.close();
+  loadExample.focus();
+}
+
+loadExample.addEventListener("click", () => examplePicker.showModal());
+examplePicker.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeExamplePicker();
 });
+document.querySelector("#cancel-java-example").addEventListener("click", closeExamplePicker);
+for (const [button, example] of [
+  ["#load-array-example", buggyLoop],
+  ["#load-marks-example", originalMarks],
+]) {
+  document.querySelector(button).addEventListener("click", () => {
+    closeExamplePicker();
+    if (loadEditorSource(example.source, exampleFile(example), { action: example.action })) {
+      fileChoice++;
+      markAnswer();
+    }
+  });
+}
 
 document.querySelector("#open-java-file").addEventListener("click", () => {
   fileChoice++;

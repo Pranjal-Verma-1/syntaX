@@ -46,7 +46,7 @@
               <span class="source-filename" id="source-filename" hidden></span>
             </div>
             <div class="editor-toolbar-actions">
-              <button type="button" class="load-example" id="load-example">Load Java example</button>
+              <button type="button" class="load-example" id="load-example" aria-haspopup="dialog" aria-controls="java-example-picker">Load Java example</button>
               <div class="workspace-download-name" id="download-name-field" hidden>
                 <label for="download-name">Download filename</label>
                 <input id="download-name" type="text" value="Main.java" maxlength="128" spellcheck="false" autocomplete="off">
@@ -60,6 +60,14 @@
               <span id="selection-description" hidden>Select text in the editor.</span>
             </div>
           </div>
+          <dialog class="java-example-picker" id="java-example-picker" aria-labelledby="java-example-picker-title">
+            <h2 id="java-example-picker-title">Load Java example</h2>
+            <div class="java-example-choices">
+              <button type="button" class="button example-control" id="load-array-example" autofocus>Array index out of bounds</button>
+              <button type="button" class="button example-control" id="load-marks-example">Integer division</button>
+            </div>
+            <button type="button" class="button example-control java-example-cancel" id="cancel-java-example">Cancel</button>
+          </dialog>
           <div class="workspace-draft-prompt" id="draft-prompt" aria-labelledby="draft-question" role="group" hidden>
             <span id="draft-question"></span>
             <div class="workspace-file-actions">
