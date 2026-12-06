@@ -1,10 +1,10 @@
-import { highlightEditorSearchMatch, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
+import { hasJavaIdentifierBoundaries, highlightEditorSearchMatch, isJavaIdentifier, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
 
-function literalMatches(source, query) {
+function searchMatches(source, query, wholeIdentifier) {
   const matches = [];
-  if (!query) return matches;
+  if (!query || (wholeIdentifier && !isJavaIdentifier(query))) return matches;
   for (let start = source.indexOf(query); start !== -1; start = source.indexOf(query, start + query.length)) {
-    matches.push(start);
+    if (!wholeIdentifier || hasJavaIdentifierBoundaries(source, start, start + query.length)) matches.push(start);
   }
   return matches;
 }
@@ -13,6 +13,7 @@ export function enableCodeSearch(editor, readSelection) {
   const toolbar = document.querySelector("#find-in-code");
   const bar = document.querySelector("#code-search");
   const query = document.querySelector("#code-search-query");
+  const wholeIdentifier = document.querySelector("#code-search-identifier");
   const count = document.querySelector("#code-search-count");
   const prev = document.querySelector("#code-search-prev");
   const next = document.querySelector("#code-search-next");
@@ -27,6 +28,7 @@ export function enableCodeSearch(editor, readSelection) {
   let active = -1;
   let matchedSource;
   let matchedQuery;
+  let matchedWholeIdentifier;
 
   function syncReplace() {
     const identical = replacement.value === query.value;
@@ -51,7 +53,8 @@ export function enableCodeSearch(editor, readSelection) {
     const text = query.value;
     matchedSource = source;
     matchedQuery = text;
-    matches = literalMatches(source, text);
+    matchedWholeIdentifier = wholeIdentifier.checked;
+    matches = searchMatches(source, text, matchedWholeIdentifier);
     replaceResult.textContent = "";
     active = -1;
     if (preferredStart !== undefined) {
@@ -113,7 +116,8 @@ export function enableCodeSearch(editor, readSelection) {
     const insert = replacement.value;
     const start = matches[active];
     const end = start + text.length;
-    if (source !== matchedSource || text !== matchedQuery || source.slice(start, end) !== text) {
+    if (source !== matchedSource || text !== matchedQuery || wholeIdentifier.checked !== matchedWholeIdentifier ||
+        source.slice(start, end) !== text) {
       findMatches();
       if (matches.length) count.textContent = "Code changed. Choose a match again.";
       return;
@@ -141,13 +145,13 @@ export function enableCodeSearch(editor, readSelection) {
     if (replaceAllButton.disabled) return;
     const source = editor.value;
     const text = query.value;
-    if (source !== matchedSource || text !== matchedQuery) {
+    if (source !== matchedSource || text !== matchedQuery || wholeIdentifier.checked !== matchedWholeIdentifier) {
       findMatches(0);
       replaceResult.textContent = "Code or query changed. Review the match count and try again.";
       return;
     }
 
-    const originalMatches = literalMatches(source, text);
+    const originalMatches = searchMatches(source, text, matchedWholeIdentifier);
     const insert = replacement.value;
     if (!originalMatches.length || insert === text) return;
     const updatedLength = source.length + originalMatches.length * (insert.length - text.length);
@@ -188,6 +192,10 @@ export function enableCodeSearch(editor, readSelection) {
   });
   query.addEventListener("input", () => {
     findMatches(0);
+    selectMatch(false);
+  });
+  wholeIdentifier.addEventListener("change", () => {
+    findMatches(matches[active] ?? 0);
     selectMatch(false);
   });
   query.addEventListener("keydown", (event) => {

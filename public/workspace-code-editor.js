@@ -1,12 +1,29 @@
-const tokens = /\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*|"""[\s\S]*?(?:"""|$)|"(?:\\[^\n]|[^"\\\n])*"?|'(?:\\[^\n]|[^'\\\n])*'?|\b(?:0[xX][\da-fA-F_]+|\d[\d_]*(?:\.[\d_]*)?(?:[eE][+-]?[\d_]+)?)(?:[fFdDlL])?\b|[\p{ID_Start}_$][\p{ID_Continue}$]*/gu;
+const identifierStart = /[\p{L}\p{Nl}\p{Sc}\p{Pc}]/u.source;
+const identifierPart = /[\p{L}\p{Nl}\p{Sc}\p{Pc}\p{Nd}\p{Mn}\p{Mc}\p{Cf}\u0000-\u0008\u000e-\u001b\u007f-\u009f]/u.source;
+const identifierPattern = identifierStart + identifierPart + "*";
+const fullIdentifier = new RegExp("^" + identifierPattern + "(?![\\s\\S])", "u");
+const partBeforeBoundary = new RegExp(identifierPart + "(?![\\s\\S])", "u");
+const partAfterBoundary = new RegExp("^" + identifierPart, "u");
+const otherTokens = /\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*|"""[\s\S]*?(?:"""|$)|"(?:\\[^\n]|[^"\\\n])*"?|'(?:\\[^\n]|[^'\\\n])*'?|\b(?:0[xX][\da-fA-F_]+|\d[\d_]*(?:\.[\d_]*)?(?:[eE][+-]?[\d_]+)?)(?:[fFdDlL])?\b/.source;
+const tokens = new RegExp(otherTokens + "|" + identifierPattern, "gu");
 const keywords = new Set("abstract assert break case catch class const continue default do else enum extends final finally for goto if implements import instanceof interface native new package private protected public record return sealed static strictfp super switch synchronized this throw throws transient try var void volatile while yield".split(" "));
 const primitiveTypes = new Set("boolean byte char double float int long short".split(" "));
+
+export function isJavaIdentifier(text) {
+  return fullIdentifier.test(text);
+}
+
+export function hasJavaIdentifierBoundaries(source, start, end) {
+  // Include both UTF-16 units when a neighboring character is supplementary.
+  return !partBeforeBoundary.test(source.slice(Math.max(0, start - 2), start)) &&
+    !partAfterBoundary.test(source.slice(end, end + 2));
+}
 
 export function javaIdentifierAt(source, offset) {
   for (const { 0: token, index } of source.matchAll(tokens)) {
     if (index > offset) break;
     if (offset >= index + token.length) continue;
-    if (!/^[\p{ID_Start}_$]/u.test(token) || keywords.has(token) ||
+    if (!isJavaIdentifier(token) || keywords.has(token) ||
         primitiveTypes.has(token) || /^(?:true|false|null)$/.test(token)) break;
     return { start: index, end: index + token.length, identifier: token };
   }

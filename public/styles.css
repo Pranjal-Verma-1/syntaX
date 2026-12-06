@@ -845,7 +845,7 @@ h1 > span { color: var(--accent); }
   color: var(--on-dark);
 }
 .code-search[hidden] { display: none; }
-.code-search input {
+.code-search input[type="text"] {
   flex: 1 1 9rem;
   min-width: 0;
   min-height: 2.25rem;
@@ -856,6 +856,8 @@ h1 > span { color: var(--accent); }
   color: inherit;
   font: 1rem var(--font-mono);
 }
+.code-search-option { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.25rem; font-size: .8rem; cursor: pointer; }
+.code-search-option input { margin: 0; accent-color: var(--accent); }
 .code-search-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
 .code-replace { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: .35rem; }
 .code-replace[hidden] { display: none; }
