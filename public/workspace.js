@@ -21,6 +21,7 @@ const compilerErrorToggle = document.querySelector("#compiler-error-toggle");
 const compilerErrorPanel = document.querySelector("#compiler-error-panel");
 const compilerError = document.querySelector("#compiler-error");
 const compilerErrorValidation = document.querySelector("#compiler-error-validation");
+const compilerErrorFreshness = document.querySelector("#compiler-error-freshness");
 const exampleCompilerOutput = document.querySelector("#example-compiler-output");
 const compilerErrorLines = document.querySelector("#compiler-error-lines");
 const analyze = document.querySelector("#analyze-code");
@@ -55,6 +56,7 @@ let editorRange;
 let sourceFile;
 let pendingEdit;
 let bundledCompilerError;
+let compilerErrorSource;
 let appliedSource = null;
 let applyError = "";
 
@@ -93,13 +95,26 @@ function acceptsCompilerError(action) {
 }
 
 function diagnosticFor(action) {
-  return acceptsCompilerError(action) && compilerError.value.trim() ? compilerError.value : undefined;
+  return acceptsCompilerError(action) && compilerError.value.trim() && !compilerErrorIsStale()
+    ? compilerError.value : undefined;
+}
+
+function compilerErrorIsStale() {
+  return compilerErrorSource !== undefined && editor.value !== compilerErrorSource;
+}
+
+function syncCompilerErrorFreshness() {
+  const message = compilerErrorIsStale()
+    ? "Compiler output may be out of date. The next analysis will use only the current code."
+    : "";
+  if (compilerErrorFreshness.textContent !== message) compilerErrorFreshness.textContent = message;
 }
 
 function syncCompilerError() {
   compilerErrorToggle.hidden = !acceptsCompilerError(form.elements.action.value);
   compilerErrorPanel.hidden = compilerErrorToggle.hidden ||
     compilerErrorToggle.getAttribute("aria-expanded") !== "true";
+  syncCompilerErrorFreshness();
   syncCompilerErrorLines();
 }
 
@@ -136,8 +151,8 @@ function validateCompilerError() {
   const showsExample = bundledCompilerError === compilerError.value;
   exampleCompilerOutput.hidden = !showsExample;
   compilerError.setAttribute("aria-describedby", showsExample
-    ? "example-compiler-output compiler-error-help compiler-error-validation"
-    : "compiler-error-help compiler-error-validation");
+    ? "example-compiler-output compiler-error-help compiler-error-validation compiler-error-freshness"
+    : "compiler-error-help compiler-error-validation compiler-error-freshness");
   const valid = compilerError.value.length <= Number(compilerError.dataset.limit);
   if (valid) compilerError.removeAttribute("aria-invalid");
   else compilerError.setAttribute("aria-invalid", "true");
@@ -173,6 +188,7 @@ function loadEditorSource(code, file, { restoring = false, action, diagnostic } 
       file.lineEnding !== sourceFile?.lineEnding) {
     bundledCompilerError = diagnostic;
     compilerError.value = diagnostic ?? "";
+    compilerErrorSource = compilerError.value.trim() ? code : undefined;
     validateCompilerError();
     compilerErrorToggle.setAttribute("aria-expanded", String(diagnostic !== undefined));
   }
@@ -181,7 +197,6 @@ function loadEditorSource(code, file, { restoring = false, action, diagnostic } 
   loadedSource = code;
   showSourceFile(file);
   if (action) form.elements.action.value = action;
-  syncCompilerError();
   fileFeedback.textContent = "";
   if (changed) {
     editor.value = code;
@@ -190,6 +205,7 @@ function loadEditorSource(code, file, { restoring = false, action, diagnostic } 
     editor.scrollLeft = 0;
     editor.dispatchEvent(new Event("input"));
   }
+  syncCompilerError();
   syncDownload();
   syncDraftPrompt();
   markAnswer();
@@ -499,6 +515,7 @@ editor.addEventListener("input", () => {
   saveEditorDraft();
   readSelection();
   syncDownload();
+  syncCompilerErrorFreshness();
   syncCompilerErrorLines();
   if (editor.hasAttribute("aria-invalid")) {
     editor.removeAttribute("aria-invalid");
@@ -516,7 +533,9 @@ compilerErrorToggle.addEventListener("click", () => {
   if (!compilerErrorPanel.hidden) compilerError.focus();
 });
 compilerError.addEventListener("input", () => {
+  compilerErrorSource = compilerError.value.trim() ? editor.value : undefined;
   validateCompilerError();
+  syncCompilerErrorFreshness();
   syncCompilerErrorLines();
   markAnswer();
 });
@@ -669,7 +688,7 @@ followUpSend.addEventListener("click", async () => {
 
 async function runAnalysis(input) {
   if (analyze.disabled) return;
-  if (acceptsCompilerError(input.action) && !validateCompilerError()) {
+  if (acceptsCompilerError(input.action) && !compilerErrorIsStale() && !validateCompilerError()) {
     compilerErrorToggle.setAttribute("aria-expanded", "true");
     syncCompilerError();
     compilerError.focus();
