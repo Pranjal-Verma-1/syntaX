@@ -1,4 +1,5 @@
 import { hasJavaIdentifierBoundaries, highlightEditorSearchMatch, isJavaIdentifier, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
+import { batchReplacementParts, renderReplacePreview } from "./workspace-replace-preview.js";
 
 function searchMatches(source, query, wholeIdentifier) {
   const matches = [];
@@ -24,6 +25,8 @@ export function enableCodeSearch(editor, readSelection) {
   const replaceButton = document.querySelector("#code-replace-match");
   const replaceAllButton = document.querySelector("#code-replace-all");
   const replaceResult = document.querySelector("#code-replace-result");
+  const preview = document.querySelector("#code-replace-preview");
+  const previewContent = document.querySelector("#code-replace-preview-content");
   let matches = [];
   let active = -1;
   let matchedSource;
@@ -35,6 +38,22 @@ export function enableCodeSearch(editor, readSelection) {
     replaceButton.disabled = active < 0 || identical;
     replaceAllButton.disabled = !query.value || !matches.length || identical;
     replaceAllButton.textContent = "Replace all (" + matches.length + ")";
+    preview.hidden = replaceAllButton.disabled;
+  }
+
+  function exceedsBatchLimit(source, originalMatches, text, insert) {
+    const updatedLength = source.length + originalMatches.length * (insert.length - text.length);
+    return editor.maxLength >= 0 && updatedLength > editor.maxLength;
+  }
+
+  function syncPreview() {
+    if (!preview.open || preview.hidden || replaceRow.hidden || bar.hidden) return;
+    const insert = replacement.value;
+    if (exceedsBatchLimit(matchedSource, matches, matchedQuery, insert)) {
+      previewContent.textContent = "Replacement exceeds the code limit.";
+      return;
+    }
+    renderReplacePreview(previewContent, matchedSource, matches, matchedQuery.length, insert);
   }
 
   function render() {
@@ -63,6 +82,7 @@ export function enableCodeSearch(editor, readSelection) {
       if (active < 0) active = matches.findIndex(outsideInsertion);
     }
     render();
+    syncPreview();
   }
 
   function selectMatch(focus) {
@@ -154,19 +174,15 @@ export function enableCodeSearch(editor, readSelection) {
     const originalMatches = searchMatches(source, text, matchedWholeIdentifier);
     const insert = replacement.value;
     if (!originalMatches.length || insert === text) return;
-    const updatedLength = source.length + originalMatches.length * (insert.length - text.length);
-    if (editor.maxLength >= 0 && updatedLength > editor.maxLength) {
+    if (exceedsBatchLimit(source, originalMatches, text, insert)) {
       replaceResult.textContent = "Replacement exceeds the code limit.";
       return;
     }
     const start = originalMatches[0];
-    const parts = [];
-    let end = start;
-    for (const match of originalMatches) {
-      parts.push(source.slice(end, match), insert);
-      end = match + text.length;
-    }
-    if (!applyReplacement(source, start, end, parts.join(""), replaceResult)) return;
+    const end = originalMatches.at(-1) + text.length;
+    const parts = batchReplacementParts(source, start, end, originalMatches, text.length, insert);
+    const nextText = parts.map((part) => part.after).join("");
+    if (!applyReplacement(source, start, end, nextText, replaceResult)) return;
 
     findMatches();
     const total = originalMatches.length;
@@ -181,10 +197,15 @@ export function enableCodeSearch(editor, readSelection) {
     replaceRow.hidden = !replaceRow.hidden;
     replaceToggle.setAttribute("aria-expanded", String(!replaceRow.hidden));
     if (!replaceRow.hidden) replacement.focus();
+    syncPreview();
   });
   replaceButton.addEventListener("click", replaceMatch);
   replaceAllButton.addEventListener("click", replaceAll);
-  replacement.addEventListener("input", syncReplace);
+  replacement.addEventListener("input", () => {
+    syncReplace();
+    syncPreview();
+  });
+  preview.addEventListener("toggle", syncPreview);
   replacement.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.isComposing) return;
     event.preventDefault();
