@@ -1,4 +1,5 @@
 import { buggyLoop, fixedLoop } from "./java-examples.js";
+import { bindCopyExampleLink, homepageLink } from "./copy-example-link.js";
 
 const feature = document.querySelector("#features");
 const controls = [...feature.querySelectorAll(".example-controls [data-mode]")];
@@ -29,12 +30,29 @@ names.forEach((name, index) => {
   cells[index].querySelector("strong").textContent = name;
 });
 
-const savedTrace = history.state?.javaTrace;
-let mode = controls.some((control) => control.dataset.mode === savedTrace?.mode) ? savedTrace.mode : "trace";
-let step = Number.isInteger(savedTrace?.step) && savedTrace.step >= 0 && savedTrace.step <= lastStep
-  ? savedTrace.step : 0;
+const iterations = ["first", "second", "crash"];
+const sharedStates = new Map([
+  ...iterations.map((id, step) => [id, { mode: "trace", step }]),
+  ["bug", { mode: "bug", step: lastStep }],
+  ["fix", { mode: "fix", step: lastStep }],
+]);
+const incomingTrace = new URLSearchParams(window.location.search).get("trace");
+const defaultTrace = sharedStates.get("first");
+// Restore the ordinary demo after a workspace round trip. Explicit links always win.
+const initialTrace = incomingTrace === null
+  ? history.state?.javaTrace ?? defaultTrace
+  : sharedStates.get(incomingTrace) ?? defaultTrace;
+let { mode, step } = initialTrace;
+const resetCopy = bindCopyExampleLink(
+  feature.querySelector("#loop-copy-link"),
+  feature.querySelector("#loop-copy-status"),
+  feature.querySelector("#loop-link-fallback"),
+  feature.querySelector("#loop-link-url"),
+  () => homepageLink(feature.id, { trace: mode === "trace" ? iterations[step] : mode }),
+);
 
 function render() {
+  resetCopy();
   const findingBug = mode === "bug";
   const fixed = mode === "fix";
   const ended = step === lastStep;
@@ -87,23 +105,22 @@ function render() {
   progress.textContent = `Step ${step + 1} of ${lastStep + 1}`;
 }
 
-function updateTrace() {
+workspaceLink.addEventListener("click", () => {
   history.replaceState({ ...history.state, javaTrace: { mode, step } }, "");
-  render();
-}
+});
 
 for (const control of controls) {
   control.addEventListener("click", () => {
     if (control.dataset.mode === mode) return;
     mode = control.dataset.mode;
     step = mode === "trace" ? 0 : lastStep;
-    updateTrace();
+    render();
   });
 }
 
 stepButton.addEventListener("click", () => {
   step = step === lastStep ? 0 : step + 1;
-  updateTrace();
+  render();
 });
 
 render();

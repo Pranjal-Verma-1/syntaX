@@ -1025,7 +1025,7 @@ h1 > span { color: var(--accent); }
   42% { rotate: -8deg; }
 }
 
-.loop-workspace-link { margin-top: .8rem; }
+.loop-links { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .8rem; }
 
 .analysis-apply {
   margin-top: .85rem;
@@ -1183,11 +1183,13 @@ h1 > span { color: var(--accent); }
 }
 #preview-a-fix .marks-actions .button { margin: 0; }
 #marks-toggle { min-width: 6.8rem; cursor: pointer; font-family: inherit; }
-#marks-copy-link { cursor: pointer; font-family: inherit; }
-#preview-a-fix .marks-copy-status { margin-top: .65rem; font-size: .88rem; }
-#preview-a-fix .marks-copy-status:empty { margin: 0; }
-.marks-link-fallback[hidden] { display: none; }
-.marks-link-fallback {
+.copy-example-link { cursor: pointer; font-family: inherit; }
+.feature-note .example-copy-status,
+.peek-card .example-copy-status { margin-top: .65rem; font-size: .88rem; }
+.feature-note .example-copy-status:empty,
+.peek-card .example-copy-status:empty { margin: 0; }
+.example-link-fallback[hidden] { display: none; }
+.example-link-fallback {
   display: grid;
   gap: .35rem;
   width: min(100%, 31rem);
@@ -1195,7 +1197,7 @@ h1 > span { color: var(--accent); }
   text-align: start;
   font-size: .88rem;
 }
-.marks-link-fallback input {
+.example-link-fallback input {
   width: 100%;
   min-width: 0;
   padding: .55rem .7rem;

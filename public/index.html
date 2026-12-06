@@ -118,7 +118,15 @@
                 <button class="button button-dark" id="loop-step" type="button">Next iteration</button>
                 <span id="loop-progress">Step 1 of 3</span>
               </div>
-              <a class="button example-control loop-workspace-link" id="loop-workspace-link" href="/workspace?example=loop-bug">Try this in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
+              <div class="loop-links">
+                <a class="button example-control" id="loop-workspace-link" href="/workspace?example=loop-bug">Try this in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
+                <button class="button example-control copy-example-link" id="loop-copy-link" type="button">Copy trace link</button>
+              </div>
+              <p class="example-copy-status" id="loop-copy-status" role="status"></p>
+              <div class="example-link-fallback" id="loop-link-fallback" hidden>
+                <label for="loop-link-url">Trace link</label>
+                <input id="loop-link-url" type="url" readonly>
+              </div>
             </div>
           </aside>
         </div>
@@ -153,10 +161,10 @@
         <div class="marks-actions">
           <button class="button button-dark" id="marks-toggle" type="button"><!--MARKS_TOGGLE--></button>
           <a class="button example-control" id="marks-workspace" href="<!--MARKS_LINK-->">Open in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
-          <button class="button example-control" id="marks-copy-link" type="button">Copy example link</button>
+          <button class="button example-control copy-example-link" id="marks-copy-link" type="button">Copy example link</button>
         </div>
-        <p class="marks-copy-status" id="marks-copy-status" role="status"></p>
-        <div class="marks-link-fallback" id="marks-link-fallback" hidden>
+        <p class="example-copy-status" id="marks-copy-status" role="status"></p>
+        <div class="example-link-fallback" id="marks-link-fallback" hidden>
           <label for="marks-link-url">Example link</label>
           <input id="marks-link-url" type="url" readonly>
         </div>

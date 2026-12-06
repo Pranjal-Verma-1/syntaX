@@ -1,6 +1,7 @@
 import { fixedMarks, originalMarks } from "./java-examples.js";
 import { readAnswerLanguage, saveAnswerLanguage } from "./answer-language.js";
 import { marksExplanations } from "./marks-explanations.js";
+import { bindCopyExampleLink, homepageLink } from "./copy-example-link.js";
 
 const card = document.querySelector("#preview-a-fix");
 const code = document.querySelector("#marks-code");
@@ -13,6 +14,9 @@ const copyButton = document.querySelector("#marks-copy-link");
 const copyStatus = document.querySelector("#marks-copy-status");
 const linkFallback = document.querySelector("#marks-link-fallback");
 const linkField = document.querySelector("#marks-link-url");
+const resetCopy = bindCopyExampleLink(copyButton, copyStatus, linkFallback, linkField, () =>
+  homepageLink(card.id, { example: exampleId(), lang: language.value }),
+);
 const originalCode = document.querySelector("#marks-original-code").content;
 const fixedCode = document.querySelector("#marks-fixed-code").content;
 const hasSharedLanguage = Boolean(card.dataset.sharedLanguage);
@@ -29,8 +33,7 @@ function updateLanguageState() {
   const params = new URLSearchParams({ example: exampleId() });
   if (!storedLanguage) params.set("language", language.value);
   workspace.href = `/workspace?${params}`;
-  copyStatus.textContent = "";
-  linkFallback.hidden = true;
+  resetCopy();
 }
 
 function syncLanguage() {
@@ -58,30 +61,4 @@ toggle.addEventListener("click", () => {
   output.textContent = example.output;
   toggle.textContent = fixed ? "Undo" : "Apply fix";
   updateLanguageState();
-});
-
-function exampleUrl() {
-  const url = new URL("/", window.location.origin);
-  url.search = new URLSearchParams({ example: exampleId(), lang: language.value });
-  url.hash = card.id;
-  return url.href;
-}
-
-copyButton.addEventListener("click", async () => {
-  const url = exampleUrl();
-  copyStatus.textContent = "";
-  linkFallback.hidden = true;
-  try {
-    await navigator.clipboard.writeText(url);
-    if (exampleUrl() === url) copyStatus.textContent = "Link copied";
-  } catch {
-    if (exampleUrl() !== url) return;
-    copyStatus.textContent = "Clipboard unavailable. Copy the link below.";
-    linkField.value = url;
-    linkFallback.hidden = false;
-    if (document.activeElement === copyButton) {
-      linkField.focus();
-      linkField.select();
-    }
-  }
 });
