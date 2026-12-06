@@ -1035,3 +1035,18 @@ h1 > span { color: var(--accent); }
 .analysis-result .apply-status { margin-top: .75rem; color: var(--accent-ink); }
 .apply-status:empty, .editor-fix-feedback:empty { display: none; }
 .workspace-editor .editor-fix-feedback { color: #b4d5a3; }
+
+.workspace-code .editor-tabbar { flex-wrap: wrap; }
+.editor-toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  margin-block: .25rem;
+}
+.editor-toolbar-actions .load-example:disabled,
+.editor-toolbar-actions .load-example[aria-disabled="true"] {
+  opacity: .55;
+  cursor: default;
+  background: var(--chrome);
+}
+.analysis-result .selection-label[hidden] { display: none; }

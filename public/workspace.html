@@ -42,7 +42,11 @@
             <label class="editor-tab" for="source-code">
               <span class="file-icon" aria-hidden="true">&lt;/&gt;</span> Your code
             </label>
-            <button type="button" class="load-example" id="load-example">Load Java example</button>
+            <div class="editor-toolbar-actions">
+              <button type="button" class="load-example" id="load-example">Load Java example</button>
+              <button type="button" class="load-example" id="explain-selection" aria-describedby="selection-description gemini-disclosure" disabled>Explain selection</button>
+              <span id="selection-description" hidden>Select text in the editor.</span>
+            </div>
           </div>
           <div class="workspace-source">
             <div class="workspace-source-preview" aria-hidden="true" hidden><div class="workspace-source-lines"></div></div>
@@ -66,7 +70,7 @@
                 <label><input type="radio" name="action" value="suggest-fix"><span class="button example-control">Suggest a fix</span></label>
               </div>
             </fieldset>
-            <p class="analysis-disclosure" id="gemini-disclosure">When you select Analyze code, your snippet is sent to Google Gemini. Google may use free-tier submissions to improve its products. <a href="https://ai.google.dev/gemini-api/terms">Google’s Gemini API terms</a></p>
+            <p class="analysis-disclosure" id="gemini-disclosure">Analyze code and Explain selection send your full snippet to Google Gemini for context. Google may use free-tier submissions to improve its products. <a href="https://ai.google.dev/gemini-api/terms">Google’s Gemini API terms</a></p>
             <button type="submit" class="button button-dark analyze-button" id="analyze-code" aria-describedby="gemini-disclosure">Analyze code</button>
 
             <!--AI_SETUP-->
@@ -75,6 +79,7 @@
               <p id="analysis-placeholder">Your analysis will appear here.</p>
               <div id="analysis-answer" hidden>
                 <p class="chip chip-accent stale-label" id="analysis-stale" hidden></p>
+                <p class="chip chip-accent selection-label" id="analysis-selection" hidden></p>
                 <h2 id="analysis-summary"></h2>
                 <div class="analysis-explanation" id="analysis-explanation"></div>
                 <div id="analysis-fix" hidden>

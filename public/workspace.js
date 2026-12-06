@@ -4,6 +4,9 @@ import { buggyLoop, javaLoopExamples } from "./java-loop-examples.js";
 const form = document.querySelector("#workspace-form");
 const editor = form.elements.code;
 const analyze = document.querySelector("#analyze-code");
+const explainSelection = document.querySelector("#explain-selection");
+const selectionDescription = document.querySelector("#selection-description");
+const selectionLabel = document.querySelector("#analysis-selection");
 const status = document.querySelector("#analysis-status");
 const answer = document.querySelector("#analysis-answer");
 const stale = document.querySelector("#analysis-stale");
@@ -15,6 +18,7 @@ const applyStatus = document.querySelector("#apply-status");
 const editorFeedback = document.querySelector("#editor-fix-feedback");
 const changedMessage = "Code changed. Analyze again to apply this fix.";
 let lastAnalysis;
+let selectedRange;
 let pendingEdit;
 let appliedSource = null;
 let applyError = "";
@@ -26,6 +30,44 @@ if (requestedExample) {
   form.elements.action.value = requestedExample.action;
 }
 enhanceCodeEditor(editor);
+
+function describeRange(code, start, end) {
+  const first = code.slice(0, start).split("\n").length;
+  const last = code.slice(0, end - 1).split("\n").length;
+  return first === last ? `Line ${first}` : `Lines ${first}–${last}`;
+}
+
+function readSelection() {
+  const { value: code, selectionStart: start, selectionEnd: end, selectionDirection: direction } = editor;
+  selectedRange = code.slice(start, end).trim() ? { code, start, end, direction } : null;
+  explainSelection.disabled = !selectedRange;
+  selectionDescription.textContent = selectedRange
+    ? `${describeRange(code, start, end)} selected.`
+    : "Select text in the editor.";
+}
+
+function readFocusedSelection() {
+  if (document.activeElement === editor) readSelection();
+}
+
+function preserveSelection() {
+  if (!selectedRange || selectedRange.code !== editor.value) return;
+  const { start, end, direction } = selectedRange;
+  if (editor.selectionStart !== start || editor.selectionEnd !== end || editor.selectionDirection !== direction) {
+    editor.setSelectionRange(start, end, direction);
+  }
+}
+
+for (const event of ["selectionchange", "select", "focus", "pointerup"]) {
+  editor.addEventListener(event, readFocusedSelection);
+}
+editor.addEventListener("keydown", (event) => {
+  if (event.key === "Tab") readFocusedSelection();
+});
+explainSelection.addEventListener("pointerdown", preserveSelection);
+explainSelection.addEventListener("focus", preserveSelection);
+window.addEventListener("pageshow", readSelection);
+readSelection();
 
 function uniqueEditStart(edit, source) {
   const { original, replacement } = edit ?? {};
@@ -157,6 +199,7 @@ function renderAnalysisText(container, text, canCopy, isCorrection = false) {
 }
 
 editor.addEventListener("input", () => {
+  readSelection();
   if (editor.hasAttribute("aria-invalid")) {
     editor.removeAttribute("aria-invalid");
     setStatus("");
@@ -172,10 +215,22 @@ document.querySelector("#load-example").addEventListener("click", () => {
   editor.focus();
 });
 
-form.addEventListener("submit", async (event) => {
+form.addEventListener("submit", (event) => {
   event.preventDefault();
+  runAnalysis({ code: editor.value, action: form.elements.action.value });
+});
+
+explainSelection.addEventListener("click", () => {
+  if (analyze.disabled || !selectedRange || selectedRange.code !== editor.value) return;
+  preserveSelection();
+  const { code, start, end } = selectedRange;
+  form.elements.action.value = "explain";
+  markAnswer();
+  runAnalysis({ code, action: "explain", selection: { start, end } });
+});
+
+async function runAnalysis(submission) {
   if (analyze.disabled) return;
-  const submission = { code: editor.value, action: form.elements.action.value };
   if (!submission.code.trim()) {
     editor.setAttribute("aria-invalid", "true");
     setStatus("Enter code or load the Java example first.", true);
@@ -184,8 +239,9 @@ form.addEventListener("submit", async (event) => {
   }
 
   analyze.disabled = true;
+  explainSelection.setAttribute("aria-disabled", "true");
   analyze.textContent = "Analyzing…";
-  setStatus("Analyzing the submitted snippet.");
+  setStatus(submission.selection ? "Explaining the selected code." : "Analyzing the submitted snippet.");
 
   try {
     const response = await fetch("/api/analyze", {
@@ -204,6 +260,10 @@ form.addEventListener("submit", async (event) => {
     }
 
     lastAnalysis = submission;
+    selectionLabel.hidden = !submission.selection;
+    selectionLabel.textContent = submission.selection
+      ? `Selection · ${describeRange(submission.code, submission.selection.start, submission.selection.end)}`
+      : "";
     document.querySelector("#analysis-summary").textContent = result.summary;
     const canCopy = submission.action === "suggest-fix";
     pendingEdit = canCopy && uniqueEditStart(result.edit, submission.code) >= 0 ? result.edit : null;
@@ -223,6 +283,7 @@ form.addEventListener("submit", async (event) => {
     setStatus("Analysis couldn’t load. Try again in a moment. Your code is still in the editor.", true);
   } finally {
     analyze.disabled = false;
+    explainSelection.removeAttribute("aria-disabled");
     analyze.textContent = "Analyze code";
   }
-});
+}
