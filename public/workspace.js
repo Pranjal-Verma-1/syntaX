@@ -20,6 +20,7 @@ const compilerErrorToggle = document.querySelector("#compiler-error-toggle");
 const compilerErrorPanel = document.querySelector("#compiler-error-panel");
 const compilerError = document.querySelector("#compiler-error");
 const compilerErrorValidation = document.querySelector("#compiler-error-validation");
+const compilerErrorLines = document.querySelector("#compiler-error-lines");
 const analyze = document.querySelector("#analyze-code");
 const explainSelection = document.querySelector("#explain-selection");
 const selectionDescription = document.querySelector("#selection-description");
@@ -96,6 +97,40 @@ function syncCompilerError() {
   compilerErrorToggle.hidden = !acceptsCompilerError(form.elements.action.value);
   compilerErrorPanel.hidden = compilerErrorToggle.hidden ||
     compilerErrorToggle.getAttribute("aria-expanded") !== "true";
+  syncCompilerErrorLines();
+}
+
+function syncCompilerErrorLines() {
+  compilerErrorLines.replaceChildren();
+  compilerErrorLines.hidden = true;
+  if (compilerErrorPanel.hidden || !compilerError.value || !editor.value) return;
+
+  const filename = sourceFile?.name ?? draftFilename();
+  let offset = 0;
+  // The textarea uses LF internally, including for files imported with CRLF.
+  const ranges = editor.value.split("\n").map((text) => {
+    const range = { start: offset, end: offset + text.length };
+    offset = range.end + 1;
+    return range;
+  });
+  const seen = new Set();
+  const headers = compilerError.value.matchAll(/^[ \t]*([^\r\n]+?\.java):([0-9]+):[ \t]*(?:error|warning|note):/gmi);
+  for (const [, path, digits] of headers) {
+    const line = Number(digits);
+    const range = ranges[line - 1];
+    if (path.split(/[\\/]/).at(-1) !== filename || !range || seen.has(line)) continue;
+    seen.add(line);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button example-control";
+    button.textContent = "Go to line " + line;
+    button.addEventListener("click", () => {
+      revealEditorSelection(editor, range.start, range.end);
+      readSelection();
+    });
+    compilerErrorLines.append(button);
+  }
+  compilerErrorLines.hidden = !seen.size;
 }
 
 function validateCompilerError() {
@@ -286,6 +321,7 @@ downloadButton.addEventListener("click", () => {
 
 downloadName.addEventListener("input", () => {
   if (draftAttached && !sourceFile) saveEditorDraft();
+  syncCompilerErrorLines();
 });
 downloadName.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.isComposing) {
@@ -457,6 +493,7 @@ editor.addEventListener("input", () => {
   saveEditorDraft();
   readSelection();
   syncDownload();
+  syncCompilerErrorLines();
   if (editor.hasAttribute("aria-invalid")) {
     editor.removeAttribute("aria-invalid");
     setStatus("");
@@ -474,6 +511,7 @@ compilerErrorToggle.addEventListener("click", () => {
 });
 compilerError.addEventListener("input", () => {
   validateCompilerError();
+  syncCompilerErrorLines();
   markAnswer();
 });
 

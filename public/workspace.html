@@ -116,6 +116,7 @@
               <textarea id="compiler-error" rows="3" data-limit="__COMPILER_ERROR_LIMIT__" aria-describedby="compiler-error-help compiler-error-validation" spellcheck="false" autocomplete="off"></textarea>
               <p id="compiler-error-help">Up to 4,000 characters.</p>
               <p id="compiler-error-validation" role="status"></p>
+              <div class="compiler-error-lines" id="compiler-error-lines" role="group" aria-label="Compiler error locations" hidden></div>
             </div>
             <p class="analysis-disclosure" id="gemini-disclosure">Analyze code and Explain selection send your full snippet to Google Gemini for context. Find a bug and Suggest a fix also send any compiler error you add. Google may use free-tier submissions to improve its products. <a href="https://ai.google.dev/gemini-api/terms">Google’s Gemini API terms</a></p>
             <button type="submit" class="button button-dark analyze-button" id="analyze-code" aria-describedby="gemini-disclosure">Analyze code</button>

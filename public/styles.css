@@ -866,6 +866,9 @@ h1 > span { color: var(--accent); }
 .note-content .compiler-error-panel p { margin: 0; font-size: .8rem; }
 #compiler-error-validation { color: var(--accent-ink); }
 #compiler-error-validation:empty { display: none; }
+.compiler-error-lines { display: flex; flex-wrap: wrap; gap: .35rem; }
+.compiler-error-lines[hidden] { display: none; }
+.compiler-error-lines .button { padding-inline: .75rem; font-size: .8rem; }
 .answer-language { display: grid; gap: .65rem; color: var(--ink); font-size: .86rem; font-weight: 800; }
 .answer-language-select { position: relative; }
 .answer-language-select::after {
