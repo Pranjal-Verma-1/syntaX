@@ -1,6 +1,7 @@
 import { enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
-import { buggyLoop, javaExamples } from "./java-examples.js";
+import { buggyLoop, fixedMarks, javaExamples, originalMarks } from "./java-examples.js";
 import { consumeWorkspaceHandoff, readWorkspaceDraft, writeWorkspaceDraft } from "./workspace-draft.js";
+import { isAnswerLanguage, readAnswerLanguage, saveAnswerLanguage } from "./answer-language.js";
 
 const form = document.querySelector("#workspace-form");
 const editor = form.elements.code;
@@ -13,7 +14,6 @@ const downloadName = document.querySelector("#download-name");
 const downloadNameField = document.querySelector("#download-name-field");
 const fileFeedback = document.querySelector("#editor-file-feedback");
 const answerLanguage = document.querySelector("#answer-language");
-const answerLanguageKey = "syntax-workspace-answer-language";
 const analyze = document.querySelector("#analyze-code");
 const explainSelection = document.querySelector("#explain-selection");
 const selectionDescription = document.querySelector("#selection-description");
@@ -47,24 +47,20 @@ let pendingEdit;
 let appliedSource = null;
 let applyError = "";
 
-try {
-  answerLanguage.value = window.sessionStorage.getItem(answerLanguageKey) === "hinglish" ? "hinglish" : "en";
-} catch {
-  // The default remains available without storage.
-}
-answerLanguage.addEventListener("change", () => {
-  try {
-    window.sessionStorage.setItem(answerLanguageKey, answerLanguage.value);
-  } catch {
-    // The current selection still applies until the page is closed or reloaded.
-  }
-});
-
 const javaExample = buggyLoop.source;
 function exampleFile(example) {
   return { name: example.filename, origin: "example", lineEnding: "\n" };
 }
-const requestedExample = javaExamples.get(new URLSearchParams(window.location.search).get("example"));
+const params = new URLSearchParams(window.location.search);
+const requestedExample = javaExamples.get(params.get("example"));
+const linkedLanguage = params.get("language");
+answerLanguage.value = readAnswerLanguage() ?? "en";
+if ((requestedExample === originalMarks || requestedExample === fixedMarks) && isAnswerLanguage(linkedLanguage)) {
+  answerLanguage.value = linkedLanguage;
+  saveAnswerLanguage(linkedLanguage);
+}
+answerLanguage.addEventListener("change", () => saveAnswerLanguage(answerLanguage.value));
+
 const pastedHandoff = requestedExample ? null : consumeWorkspaceHandoff();
 if (requestedExample) {
   editor.value = requestedExample.source;
