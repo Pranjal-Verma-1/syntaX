@@ -49,6 +49,7 @@
             <textarea id="source-code" name="code" aria-describedby="code-help" placeholder="Paste your code here…" cols="40" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="12000" wrap="soft" required></textarea>
           </div>
           <p class="editor-statusbar" id="code-help">Your code is submitted as text.</p>
+          <p class="editor-statusbar editor-fix-feedback" id="editor-fix-feedback" role="status"></p>
         </div>
 
         <section class="editor-note workspace-assistant" aria-labelledby="assistant-label">
@@ -80,6 +81,12 @@
                   <h3>Suggested edit</h3>
                   <div class="analysis-explanation" id="analysis-correction"></div>
                 </div>
+                <div class="analysis-apply" id="analysis-apply" hidden>
+                  <div class="analysis-edit-row"><span>Before</span><pre><code id="edit-before"></code></pre></div>
+                  <div class="analysis-edit-row"><span>After</span><pre><code id="edit-after"></code></pre></div>
+                  <button class="button button-dark" id="apply-fix" type="button">Apply fix</button>
+                </div>
+                <p class="apply-status" id="apply-status" role="status"></p>
               </div>
             </div>
           </div>

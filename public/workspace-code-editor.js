@@ -87,3 +87,29 @@ export function enhanceCodeEditor(editor) {
     window.addEventListener("resize", syncViewport);
   }
 }
+
+export function replaceEditorSelection(editor, start, end, replacement) {
+  const { selectionStart, selectionEnd, selectionDirection } = editor;
+  const source = editor.value;
+  editor.focus({ preventScroll: true });
+  editor.setSelectionRange(start, end);
+  // Native editing commands retain the textarea's undo history and fire input.
+  document.execCommand?.(replacement ? "insertText" : "delete", false, replacement);
+  if (editor.value === source) {
+    editor.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+    return;
+  }
+
+  const rowNumber = editor.value.slice(0, start + replacement.length).split("\n").length - 1;
+  const row = editor.parentElement.querySelectorAll(".workspace-source-line")[rowNumber];
+  if (row) {
+    const inset = parseFloat(getComputedStyle(editor).paddingTop);
+    const top = row.offsetTop;
+    const bottom = top + row.offsetHeight;
+    if (top < editor.scrollTop + inset) editor.scrollTop = top - inset;
+    else if (bottom > editor.scrollTop + editor.clientHeight - inset) {
+      editor.scrollTop = bottom - editor.clientHeight + inset;
+    }
+  }
+  editor.scrollIntoView({ block: "nearest" });
+}

@@ -1,4 +1,4 @@
-import { enhanceCodeEditor } from "./workspace-code-editor.js";
+import { enhanceCodeEditor, replaceEditorSelection } from "./workspace-code-editor.js";
 import { buggyLoop, javaLoopExamples } from "./java-loop-examples.js";
 
 const form = document.querySelector("#workspace-form");
@@ -9,7 +9,15 @@ const answer = document.querySelector("#analysis-answer");
 const stale = document.querySelector("#analysis-stale");
 const placeholder = document.querySelector("#analysis-placeholder");
 const fix = document.querySelector("#analysis-fix");
+const applyPreview = document.querySelector("#analysis-apply");
+const applyButton = document.querySelector("#apply-fix");
+const applyStatus = document.querySelector("#apply-status");
+const editorFeedback = document.querySelector("#editor-fix-feedback");
+const changedMessage = "Code changed. Analyze again to apply this fix.";
 let lastAnalysis;
+let pendingEdit;
+let appliedSource = null;
+let applyError = "";
 
 const javaExample = buggyLoop.source;
 const requestedExample = javaLoopExamples.get(new URLSearchParams(window.location.search).get("example"));
@@ -19,12 +27,58 @@ if (requestedExample) {
 }
 enhanceCodeEditor(editor);
 
+function uniqueEditStart(edit, source) {
+  const { original, replacement } = edit ?? {};
+  if (typeof original !== "string" || !original ||
+      typeof replacement !== "string" || original === replacement ||
+      replacement.includes("\r") ||
+      source.length - original.length + replacement.length > editor.maxLength) return -1;
+
+  const start = source.indexOf(original);
+  return start === source.lastIndexOf(original) ? start : -1;
+}
+
+function updateApplyPreview(changedCode, changedAction) {
+  const applied = appliedSource !== null;
+  applyPreview.hidden = !pendingEdit || changedCode || changedAction || applied;
+  editorFeedback.textContent = applied && editor.value === appliedSource ? "Fix applied" : "";
+  if (pendingEdit && changedCode && editor.value !== appliedSource) {
+    applyStatus.textContent = changedMessage;
+  } else if (applied && !changedCode) {
+    applyStatus.textContent = "Fix undone. Analyze again to apply a new fix.";
+  } else {
+    applyStatus.textContent = applyError;
+  }
+}
+
+applyButton.addEventListener("click", () => {
+  if (!lastAnalysis || !pendingEdit || appliedSource !== null) return;
+  if (editor.value !== lastAnalysis.code || form.elements.action.value !== lastAnalysis.action) {
+    markAnswer();
+    return;
+  }
+
+  const start = uniqueEditStart(pendingEdit, editor.value);
+  if (start < 0) return;
+  const { original, replacement } = pendingEdit;
+  const updated = editor.value.slice(0, start) + replacement + editor.value.slice(start + original.length);
+  appliedSource = updated;
+  applyError = "";
+  replaceEditorSelection(editor, start, start + original.length, replacement);
+  if (editor.value !== updated) {
+    appliedSource = null;
+    applyError = "This browser couldn’t apply the edit. You can copy the fix manually.";
+  }
+  markAnswer();
+});
+
 function markAnswer() {
   if (!lastAnalysis) return;
   const changedCode = lastAnalysis.code !== editor.value;
   const changedAction = lastAnalysis.action !== form.elements.action.value;
   stale.hidden = !changedCode && !changedAction;
   stale.textContent = changedCode ? "Answer for an earlier snippet" : "Answer for the previous action";
+  updateApplyPreview(changedCode, changedAction);
 }
 
 function setStatus(message, error = false) {
@@ -152,6 +206,11 @@ form.addEventListener("submit", async (event) => {
     lastAnalysis = submission;
     document.querySelector("#analysis-summary").textContent = result.summary;
     const canCopy = submission.action === "suggest-fix";
+    pendingEdit = canCopy && uniqueEditStart(result.edit, submission.code) >= 0 ? result.edit : null;
+    appliedSource = null;
+    applyError = "";
+    document.querySelector("#edit-before").textContent = pendingEdit?.original ?? "";
+    document.querySelector("#edit-after").textContent = pendingEdit ? pendingEdit.replacement || "(remove)" : "";
     renderAnalysisText(document.querySelector("#analysis-explanation"), result.explanation, canCopy);
     const correction = document.querySelector("#analysis-correction");
     renderAnalysisText(correction, result.correction, canCopy, true);

@@ -5,13 +5,31 @@ const setupMessage = "AI analysis is unavailable. The Site is missing the server
 const actions = new Map([
   ["explain", "Explain what this exact snippet does. Use its actual identifiers, literals, and outputs when relevant."],
   ["find-bug", "Look for a concrete bug in this snippet. Quote the relevant expression and explain exactly when and why it fails. If no particular bug is evident, say so and describe any assumptions."],
-  ["suggest-fix", "Identify a concrete problem and provide the smallest useful correction. Put the replacement in correction as a fenced code block with the snippet’s original indentation and line breaks. For a loop, include the corrected loop header and body. Explain the change separately in explanation. If there is no evident bug, leave correction empty and say so."],
+  ["suggest-fix", "Identify a concrete problem and provide the smallest useful correction. Put the replacement in correction as a fenced code block with the snippet’s original indentation and line breaks. For a loop, include the corrected loop header and body. Explain the change separately in explanation. When the fix can be applied as a single replacement, also return edit with original and replacement strings. Copy original verbatim from the submitted snippet, including whitespace, and choose enough context that it occurs exactly once. Put only the replacement text in replacement, without Markdown fences. Omit edit if no such replacement is clear. If there is no evident bug, leave correction empty and say so."],
 ]);
 const resultFields = {
   summary: { type: "string" },
   explanation: { type: "string" },
   correction: { type: "string" },
 };
+
+const editField = {
+  type: "object",
+  properties: { original: { type: "string" }, replacement: { type: "string" } },
+  required: ["original", "replacement"],
+  additionalProperties: false,
+};
+
+function validateEdit(edit, source) {
+  const { original, replacement } = edit ?? {};
+  if (typeof original !== "string" || !original ||
+      typeof replacement !== "string" || original === replacement ||
+      replacement.includes("\r") ||
+      source.length - original.length + replacement.length > maxCodeLength) return null;
+
+  const start = source.indexOf(original);
+  return start >= 0 && start === source.lastIndexOf(original) ? { original, replacement } : null;
+}
 
 function json(body, status = 200, extraHeaders = {}) {
   return Response.json(body, {
@@ -97,6 +115,7 @@ async function analyze(request, env) {
   if (!env.GEMINI_API_KEY?.trim()) return json({ error: setupMessage }, 503);
 
   const instruction = actions.get(input.action);
+  const canEdit = input.action === "suggest-fix";
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
@@ -116,7 +135,12 @@ async function analyze(request, env) {
         generationConfig: {
           maxOutputTokens: 1100,
           responseMimeType: "application/json",
-          responseJsonSchema: { type: "object", properties: resultFields, required: Object.keys(resultFields), additionalProperties: false },
+          responseJsonSchema: {
+            type: "object",
+            properties: canEdit ? { ...resultFields, edit: editField } : resultFields,
+            required: Object.keys(resultFields),
+            additionalProperties: false,
+          },
         },
       }),
     });
@@ -132,7 +156,15 @@ async function analyze(request, env) {
         !result.summary.trim() || !result.explanation.trim()) {
       throw new Error("No complete analysis");
     }
-    return json({ summary: result.summary, explanation: result.explanation, correction: result.correction, model, modelVersion: payload.modelVersion ?? model });
+    const edit = canEdit && validateEdit(result.edit, input.code);
+    return json({
+      summary: result.summary,
+      explanation: result.explanation,
+      correction: result.correction,
+      model,
+      modelVersion: payload.modelVersion ?? model,
+      ...(edit ? { edit } : {}),
+    });
   } catch {
     return json({ error: "Gemini couldn’t complete the analysis. Try again. Your code is still in the editor." }, 502);
   }

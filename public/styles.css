@@ -1007,3 +1007,31 @@ h1 > span { color: var(--accent); }
 }
 
 .loop-workspace-link { margin-top: .8rem; }
+
+.analysis-apply {
+  margin-top: .85rem;
+  padding-top: .75rem;
+  border-top: 1px solid var(--border);
+}
+.analysis-edit-row {
+  display: grid;
+  grid-template-columns: 3.35rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: .35rem;
+  margin-bottom: .4rem;
+}
+.analysis-edit-row > span {
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 750;
+}
+.analysis-edit-row pre {
+  margin: 0;
+  padding: .4rem .55rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.analysis-apply .button { margin-top: .3rem; cursor: pointer; font-family: inherit; }
+.analysis-result .apply-status { margin-top: .75rem; color: var(--accent-ink); }
+.apply-status:empty, .editor-fix-feedback:empty { display: none; }
+.workspace-editor .editor-fix-feedback { color: #b4d5a3; }
