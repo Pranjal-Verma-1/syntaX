@@ -848,6 +848,24 @@ h1 > span { color: var(--accent); }
 .java-example-choices .button { justify-content: flex-start; text-align: start; }
 .java-example-picker .java-example-cancel { border-color: transparent; }
 .analysis-settings { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .8rem 1rem; }
+.compiler-error-toggle { cursor: pointer; font: 750 .76rem var(--font-sans); }
+.compiler-error-toggle[hidden], .compiler-error-panel[hidden] { display: none; }
+.compiler-error-panel { display: grid; gap: .35rem; margin-top: .85rem; }
+.compiler-error-panel label { font-size: .86rem; font-weight: 800; }
+.compiler-error-panel textarea {
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  padding: .55rem .65rem;
+  border: 1px solid var(--muted);
+  border-radius: .6rem;
+  background: var(--panel);
+  color: var(--ink);
+  font: 1rem/1.4 var(--font-mono);
+}
+.note-content .compiler-error-panel p { margin: 0; font-size: .8rem; }
+#compiler-error-validation { color: var(--accent-ink); }
+#compiler-error-validation:empty { display: none; }
 .answer-language { display: grid; gap: .65rem; color: var(--ink); font-size: .86rem; font-weight: 800; }
 .answer-language-select { position: relative; }
 .answer-language-select::after {

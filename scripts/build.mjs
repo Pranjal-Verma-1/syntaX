@@ -7,6 +7,7 @@ import { workspaceCodeLimit } from "../public/workspace-draft.js";
 import { highlightedGreeting, highlightedJavaLoop, highlightedMarks, highlightedFixedMarks } from "./java-highlight.mjs";
 
 const root = new URL("../", import.meta.url);
+const compilerErrorLimit = 4_000;
 const types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -36,7 +37,9 @@ assets["/index.html"].text = assets["/index.html"].text
   .replace("<!--MARKS_FIXED_SOURCE-->", highlightedFixedMarks);
 assets["/"] = assets["/index.html"];
 assets["/visual-kit"] = assets["/visual-kit.html"];
-assets["/workspace.html"].text = assets["/workspace.html"].text.replace("__WORKSPACE_CODE_LIMIT__", String(workspaceCodeLimit));
+assets["/workspace.html"].text = assets["/workspace.html"].text
+  .replace("__WORKSPACE_CODE_LIMIT__", String(workspaceCodeLimit))
+  .replace("__COMPILER_ERROR_LIMIT__", String(compilerErrorLimit));
 assets["/workspace.html"].workspace = true;
 assets["/workspace"] = assets["/workspace.html"];
 assets["/workspace/"] = assets["/workspace.html"];
@@ -54,6 +57,6 @@ const manifest = await readFile(new URL(".openai/hosting.json", root));
 await mkdir(new URL("dist/server/", root), { recursive: true });
 await mkdir(new URL("dist/.openai/", root), { recursive: true });
 await Promise.all([
-  writeFile(new URL("dist/server/index.js", root), `const assets = ${JSON.stringify(assets)};\nconst marksPreview = ${JSON.stringify(marksPreview)};\nconst maxCodeLength = ${workspaceCodeLimit};\n${worker}`),
+  writeFile(new URL("dist/server/index.js", root), `const assets = ${JSON.stringify(assets)};\nconst marksPreview = ${JSON.stringify(marksPreview)};\nconst maxCodeLength = ${workspaceCodeLimit};\nconst maxCompilerErrorLength = ${compilerErrorLimit};\n${worker}`),
   writeFile(new URL("dist/.openai/hosting.json", root), manifest),
 ]);

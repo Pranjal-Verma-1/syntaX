@@ -16,6 +16,10 @@ const fileFeedback = document.querySelector("#editor-file-feedback");
 const loadExample = document.querySelector("#load-example");
 const examplePicker = document.querySelector("#java-example-picker");
 const answerLanguage = document.querySelector("#answer-language");
+const compilerErrorToggle = document.querySelector("#compiler-error-toggle");
+const compilerErrorPanel = document.querySelector("#compiler-error-panel");
+const compilerError = document.querySelector("#compiler-error");
+const compilerErrorValidation = document.querySelector("#compiler-error-validation");
 const analyze = document.querySelector("#analyze-code");
 const explainSelection = document.querySelector("#explain-selection");
 const selectionDescription = document.querySelector("#selection-description");
@@ -39,6 +43,7 @@ const applyButton = document.querySelector("#apply-fix");
 const applyStatus = document.querySelector("#apply-status");
 const editorFeedback = document.querySelector("#editor-fix-feedback");
 const changedMessage = "Code changed. Analyze again to apply this fix.";
+const diagnosticChangedMessage = "Compiler error changed. Analyze again to apply this fix.";
 let lastAnalysis;
 let originalAnswer;
 let pendingFollowUp;
@@ -77,6 +82,37 @@ let draftAttached = Boolean(pastedHandoff);
 let draftReplacementDeclined = false;
 enhanceCodeEditor(editor);
 syncDraftPrompt();
+syncCompilerError();
+
+function acceptsCompilerError(action) {
+  return action === "find-bug" || action === "suggest-fix";
+}
+
+function diagnosticFor(action) {
+  return acceptsCompilerError(action) && compilerError.value.trim() ? compilerError.value : undefined;
+}
+
+function syncCompilerError() {
+  compilerErrorToggle.hidden = !acceptsCompilerError(form.elements.action.value);
+  compilerErrorPanel.hidden = compilerErrorToggle.hidden ||
+    compilerErrorToggle.getAttribute("aria-expanded") !== "true";
+}
+
+function validateCompilerError() {
+  const valid = compilerError.value.length <= Number(compilerError.dataset.limit);
+  if (valid) compilerError.removeAttribute("aria-invalid");
+  else compilerError.setAttribute("aria-invalid", "true");
+  compilerErrorValidation.textContent = valid ? "" : "Enter a compiler error of up to 4,000 characters.";
+  return valid;
+}
+
+function diagnosticChanged(analysis) {
+  return analysis.diagnostic !== diagnosticFor(form.elements.action.value);
+}
+
+function analysisInputChanged(analysis) {
+  return analysis.code !== editor.value || diagnosticChanged(analysis);
+}
 
 function showSourceFile(file) {
   const { origin, lineEnding } = file;
@@ -93,11 +129,18 @@ function loadEditorSource(code, file, { restoring = false, action } = {}) {
   if (changed && editor.value !== loadedSource &&
       !window.confirm(`Replace your edited code with ${file.name}?`)) return false;
 
+  if (changed || file.name !== sourceFile?.name || file.origin !== sourceFile?.origin ||
+      file.lineEnding !== sourceFile?.lineEnding) {
+    compilerError.value = "";
+    validateCompilerError();
+    compilerErrorToggle.setAttribute("aria-expanded", "false");
+  }
   draftAttached = restoring;
   draftReplacementDeclined = false;
   loadedSource = code;
   showSourceFile(file);
   if (action) form.elements.action.value = action;
+  syncCompilerError();
   fileFeedback.textContent = "";
   if (changed) {
     editor.value = code;
@@ -108,6 +151,7 @@ function loadEditorSource(code, file, { restoring = false, action } = {}) {
   }
   syncDownload();
   syncDraftPrompt();
+  markAnswer();
   editor.focus();
   return true;
 }
@@ -261,12 +305,14 @@ function uniqueEditStart(edit, source) {
   return start === source.lastIndexOf(original) ? start : -1;
 }
 
-function updateApplyPreview(changedCode, changedAction) {
+function updateApplyPreview(changedCode, changedAction, changedDiagnostic) {
   const applied = appliedSource !== null;
-  applyPreview.hidden = !pendingEdit || changedCode || changedAction || applied;
+  applyPreview.hidden = !pendingEdit || changedCode || changedAction || changedDiagnostic || applied;
   editorFeedback.textContent = applied && editor.value === appliedSource ? "Fix applied" : "";
   if (pendingEdit && changedCode && editor.value !== appliedSource) {
     applyStatus.textContent = changedMessage;
+  } else if (pendingEdit && changedDiagnostic) {
+    applyStatus.textContent = diagnosticChangedMessage;
   } else if (applied && !changedCode) {
     applyStatus.textContent = "Fix undone. Analyze again to apply a new fix.";
   } else {
@@ -276,7 +322,7 @@ function updateApplyPreview(changedCode, changedAction) {
 
 applyButton.addEventListener("click", () => {
   if (!lastAnalysis || !pendingEdit || appliedSource !== null) return;
-  if (editor.value !== lastAnalysis.code || form.elements.action.value !== lastAnalysis.action) {
+  if (analysisInputChanged(lastAnalysis) || form.elements.action.value !== lastAnalysis.action) {
     markAnswer();
     return;
   }
@@ -323,9 +369,11 @@ function markAnswer() {
   if (!lastAnalysis) return;
   const changedCode = lastAnalysis.code !== editor.value;
   const changedAction = lastAnalysis.action !== form.elements.action.value;
-  stale.hidden = !changedCode && !changedAction;
-  stale.textContent = changedCode ? "Answer for an earlier snippet" : "Answer for the previous action";
-  updateApplyPreview(changedCode, changedAction);
+  const changedDiagnostic = diagnosticChanged(lastAnalysis);
+  stale.hidden = !changedCode && !changedAction && !changedDiagnostic;
+  stale.textContent = changedCode ? "Answer for an earlier snippet"
+    : changedAction ? "Answer for the previous action" : "Answer for an earlier compiler error";
+  updateApplyPreview(changedCode, changedAction, changedDiagnostic);
   updateSelectionLabel(changedCode);
   syncFollowUp();
 }
@@ -415,7 +463,19 @@ editor.addEventListener("input", () => {
   }
   markAnswer();
 });
-form.addEventListener("change", markAnswer);
+form.addEventListener("change", () => {
+  syncCompilerError();
+  markAnswer();
+});
+compilerErrorToggle.addEventListener("click", () => {
+  compilerErrorToggle.setAttribute("aria-expanded", String(compilerErrorPanel.hidden));
+  syncCompilerError();
+  if (!compilerErrorPanel.hidden) compilerError.focus();
+});
+compilerError.addEventListener("input", () => {
+  validateCompilerError();
+  markAnswer();
+});
 
 function closeExamplePicker() {
   examplePicker.close();
@@ -436,7 +496,6 @@ for (const [button, example] of [
     closeExamplePicker();
     if (loadEditorSource(example.source, exampleFile(example), { action: example.action })) {
       fileChoice++;
-      markAnswer();
     }
   });
 }
@@ -492,16 +551,17 @@ explainSelection.addEventListener("click", () => {
   preserveSelection();
   const { code, start, end } = selectedRange;
   form.elements.action.value = "explain";
+  syncCompilerError();
   markAnswer();
   runAnalysis({ code, action: "explain", selection: { start, end } });
 });
 
 function syncFollowUp() {
-  const changedCode = lastAnalysis && lastAnalysis.code !== editor.value;
+  const changedInput = lastAnalysis && analysisInputChanged(lastAnalysis);
   const completed = !followUpReply.hidden;
   followUpQuestion.readOnly = Boolean(pendingFollowUp) || completed;
   followUpSend.hidden = completed;
-  followUpSend.disabled = Boolean(pendingFollowUp || changedCode) || analyze.disabled || !followUpQuestion.value.trim();
+  followUpSend.disabled = Boolean(pendingFollowUp || changedInput) || analyze.disabled || !followUpQuestion.value.trim();
 }
 
 function showFollowUp(show) {
@@ -522,7 +582,7 @@ followUpQuestion.addEventListener("keydown", (event) => {
 });
 followUpSend.addEventListener("click", async () => {
   if (!lastAnalysis || followUpSend.disabled || followUpSend.hidden ||
-      editor.value !== lastAnalysis.code || pendingFollowUp) return;
+      analysisInputChanged(lastAnalysis) || pendingFollowUp) return;
   const current = lastAnalysis;
   const request = {};
   pendingFollowUp = request;
@@ -539,7 +599,7 @@ followUpSend.addEventListener("click", async () => {
       }),
     });
     const result = await response.json();
-    if (pendingFollowUp !== request || editor.value !== current.code) return;
+    if (pendingFollowUp !== request || analysisInputChanged(current)) return;
     if (!response.ok || typeof result.reply !== "string" || !result.reply.trim()) {
       throw new Error("No follow-up reply");
     }
@@ -547,21 +607,28 @@ followUpSend.addEventListener("click", async () => {
     followUpReply.hidden = false;
     followUpStatus.textContent = "";
   } catch {
-    if (pendingFollowUp === request && editor.value === current.code) {
+    if (pendingFollowUp === request && !analysisInputChanged(current)) {
       followUpStatus.textContent = "Couldn’t send your question. Try again.";
     }
   } finally {
     if (pendingFollowUp === request) {
       pendingFollowUp = null;
-      if (editor.value !== current.code) followUpStatus.textContent = "";
+      if (analysisInputChanged(current)) followUpStatus.textContent = "";
       syncFollowUp();
     }
   }
 });
 
 async function runAnalysis(input) {
-  const submission = { ...input, language: answerLanguage.value };
   if (analyze.disabled) return;
+  if (acceptsCompilerError(input.action) && !validateCompilerError()) {
+    compilerErrorToggle.setAttribute("aria-expanded", "true");
+    syncCompilerError();
+    compilerError.focus();
+    return;
+  }
+  const diagnostic = diagnosticFor(input.action);
+  const submission = { ...input, language: answerLanguage.value, ...(diagnostic ? { diagnostic } : {}) };
   if (!submission.code.trim()) {
     editor.setAttribute("aria-invalid", "true");
     setStatus("Enter code or load the Java example first.", true);
