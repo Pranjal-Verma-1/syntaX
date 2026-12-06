@@ -22,6 +22,7 @@ const returnSelection = document.querySelector("#return-selection");
 const staleSelectionRange = document.querySelector("#stale-selection-range");
 const status = document.querySelector("#analysis-status");
 const answer = document.querySelector("#analysis-answer");
+const answerSummary = document.querySelector("#analysis-summary");
 const followUpOpen = document.querySelector("#follow-up-open");
 const followUpPanel = document.querySelector("#follow-up-panel");
 const followUpQuestion = document.querySelector("#follow-up-question");
@@ -569,28 +570,30 @@ async function runAnalysis(input) {
       setStatus(result.error, true);
       return;
     }
-    if (!response.ok || typeof result.summary !== "string" ||
-        typeof result.explanation !== "string" || typeof result.correction !== "string") {
+    if (!response.ok || typeof result?.explanation !== "string" || !result.explanation.trim()) {
       throw new Error("Invalid analysis response");
     }
 
     lastAnalysis = submission;
-    const { summary, explanation, correction: correctionText } = result;
+    const { explanation } = result;
+    const summary = typeof result.summary === "string" ? result.summary.trim() : "";
+    const correctionText = typeof result.correction === "string" ? result.correction : "";
     originalAnswer = { summary, explanation, correction: correctionText };
     followUpQuestion.value = "";
     followUpReply.replaceChildren();
     followUpReply.hidden = true;
     showFollowUp(false);
-    document.querySelector("#analysis-summary").textContent = result.summary;
+    answerSummary.textContent = summary;
+    answerSummary.hidden = !summary;
     const canCopy = submission.action === "suggest-fix";
     pendingEdit = canCopy && uniqueEditStart(result.edit, submission.code) >= 0 ? result.edit : null;
     appliedSource = null;
     applyError = "";
     document.querySelector("#edit-before").textContent = pendingEdit?.original ?? "";
     document.querySelector("#edit-after").textContent = pendingEdit ? pendingEdit.replacement || "(remove)" : "";
-    renderAnalysisText(document.querySelector("#analysis-explanation"), result.explanation, canCopy);
+    renderAnalysisText(document.querySelector("#analysis-explanation"), explanation, canCopy);
     const correction = document.querySelector("#analysis-correction");
-    renderAnalysisText(correction, result.correction, canCopy, true);
+    renderAnalysisText(correction, correctionText, canCopy, true);
     fix.hidden = !correction.childElementCount;
     placeholder.hidden = true;
     answer.hidden = false;
