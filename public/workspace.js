@@ -48,12 +48,6 @@ const staleSelectionRange = document.querySelector("#stale-selection-range");
 const status = document.querySelector("#analysis-status");
 const answer = document.querySelector("#analysis-answer");
 const answerSummary = document.querySelector("#analysis-summary");
-const followUpOpen = document.querySelector("#follow-up-open");
-const followUpPanel = document.querySelector("#follow-up-panel");
-const followUpQuestion = document.querySelector("#follow-up-question");
-const followUpSend = document.querySelector("#follow-up-send");
-const followUpStatus = document.querySelector("#follow-up-status");
-const followUpReply = document.querySelector("#follow-up-reply");
 const stale = document.querySelector("#analysis-stale");
 const placeholder = document.querySelector("#analysis-placeholder");
 const fix = document.querySelector("#analysis-fix");
@@ -66,8 +60,6 @@ const diagnosticChangedMessage = "Compiler error changed. Analyze again to apply
 let lastAnalysis;
 let pendingChangeExplanation;
 let displayedChangeExplanation;
-let originalAnswer;
-let pendingFollowUp;
 let selectedRange;
 let editorRange;
 let sourceFile;
@@ -373,6 +365,7 @@ function syncChangeExplanation() {
   if (displayedChangeExplanation) {
     changeExplanationStale.hidden = isCurrentChange(displayedChangeExplanation);
   }
+  syncFollowUp();
 }
 
 function changeLineLabel({ startLine, endLine }) {
@@ -388,15 +381,17 @@ async function explainWorkspaceChange(baseline, source, { explanation }, index, 
     return;
   }
   const filename = sourceFile?.name ?? draftFilename();
+  const submission = { action: "explain-change", language: answerLanguage.value, change: explanation };
   const { before, after } = explanation;
   const lines = after.endLine < after.startLine ? "original " + changeLineLabel(before) : changeLineLabel(after);
   pendingChangeExplanation = request;
+  cancelPendingFollowUps();
   setChangeExplanationStatus("Explaining change in " + filename + "…");
   try {
     const response = await fetch("/api/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "explain-change", language: answerLanguage.value, change: explanation }),
+      body: JSON.stringify(submission),
     });
     const result = await response.json();
     if (pendingChangeExplanation !== request || !isCurrentChange(request)) return;
@@ -409,6 +404,11 @@ async function explainWorkspaceChange(baseline, source, { explanation }, index, 
     changeExplanationTitle.textContent = filename + " · " + lines;
     changeExplanationSummary.textContent = typeof result.summary === "string" ? result.summary : "";
     changeExplanationSummary.hidden = !changeExplanationSummary.textContent;
+    diffFollowUp.reset({
+      submission: { ...submission, filename },
+      answer: { summary: changeExplanationSummary.textContent, explanation: result.explanation, correction: "" },
+      isCurrent: () => isCurrentChange(request),
+    });
     renderAnalysisText(changeExplanationBody, result.explanation, false);
     changeExplanation.hidden = false;
     changeExplanationStale.hidden = true;
@@ -423,6 +423,7 @@ async function explainWorkspaceChange(baseline, source, { explanation }, index, 
     if (pendingChangeExplanation === request) {
       pendingChangeExplanation = undefined;
       if (!isCurrentChange(request)) setChangeExplanationStatus("");
+      syncFollowUp();
     }
   }
 }
@@ -761,68 +762,126 @@ explainSelection.addEventListener("click", () => {
   runAnalysis({ code, action: "explain", selection: { start, end } });
 });
 
+const snippetFollowUpForm = answer.querySelector(".workspace-follow-up");
+const changeFollowUpForm = snippetFollowUpForm.cloneNode(true);
+for (const element of changeFollowUpForm.querySelectorAll("[id], [for], [aria-controls], [aria-describedby]")) {
+  for (const attribute of ["id", "for", "aria-controls", "aria-describedby"]) {
+    if (element.hasAttribute(attribute)) element.setAttribute(attribute, element.getAttribute(attribute) + "-change");
+  }
+}
+changeFollowUpForm.querySelector("#follow-up-disclosure-change").textContent =
+  "Google Gemini receives your question, the previous answer, the selected change and nearby unchanged lines, and the filename and line ranges.";
+changeExplanation.append(changeFollowUpForm);
+
+function bindFollowUp(container, suffix = "") {
+  const element = (id) => container.querySelector("#follow-up-" + id + suffix);
+  const open = element("open");
+  const panel = element("panel");
+  const question = element("question");
+  const send = element("send");
+  const status = element("status");
+  const reply = element("reply");
+  let target;
+  let pending;
+
+  function sync() {
+    if (pending && !target.isCurrent()) {
+      pending = undefined;
+      status.textContent = "";
+    }
+    const complete = !reply.hidden;
+    question.readOnly = Boolean(pending) || complete;
+    send.hidden = complete;
+    send.disabled = !target || !target.isCurrent() || Boolean(pending || pendingChangeExplanation) ||
+      analyze.disabled || !question.value.trim();
+  }
+
+  function show(showPanel) {
+    panel.hidden = !showPanel;
+    open.setAttribute("aria-expanded", String(showPanel));
+  }
+
+  open.addEventListener("click", () => {
+    show(panel.hidden);
+    if (!panel.hidden) question.focus();
+  });
+  question.addEventListener("input", sync);
+  question.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.isComposing) {
+      event.preventDefault();
+      send.click();
+    }
+  });
+  send.addEventListener("click", async () => {
+    sync();
+    if (send.disabled || send.hidden) return;
+    const request = {};
+    pending = request;
+    status.textContent = "Sending question…";
+    sync();
+
+    try {
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...target.submission,
+          followUp: { question: question.value, answer: target.answer },
+        }),
+      });
+      const result = await response.json();
+      if (pending !== request || !target.isCurrent()) return;
+      if (!response.ok || typeof result.reply !== "string" || !result.reply.trim()) {
+        throw new Error("No follow-up reply");
+      }
+      renderAnalysisText(reply, result.reply, false);
+      reply.hidden = false;
+      status.textContent = "";
+    } catch {
+      if (pending === request && target.isCurrent()) {
+        status.textContent = "Couldn’t send your question. Try again.";
+      }
+    } finally {
+      if (pending === request) {
+        pending = undefined;
+        if (!target.isCurrent()) status.textContent = "";
+        sync();
+      }
+    }
+  });
+
+  return {
+    sync,
+    cancel() {
+      if (pending) status.textContent = "";
+      pending = undefined;
+      sync();
+    },
+    reset(next) {
+      target = next;
+      pending = undefined;
+      question.value = "";
+      status.textContent = "";
+      reply.replaceChildren();
+      reply.hidden = true;
+      show(false);
+      sync();
+    },
+  };
+}
+
+const snippetFollowUp = bindFollowUp(snippetFollowUpForm);
+const diffFollowUp = bindFollowUp(changeFollowUpForm, "-change");
+
 function syncFollowUp() {
-  const changedInput = lastAnalysis && analysisInputChanged(lastAnalysis);
-  const completed = !followUpReply.hidden;
-  followUpQuestion.readOnly = Boolean(pendingFollowUp) || completed;
-  followUpSend.hidden = completed;
-  followUpSend.disabled = Boolean(pendingFollowUp || changedInput) || analyze.disabled || !followUpQuestion.value.trim();
+  snippetFollowUp.sync();
+  diffFollowUp.sync();
 }
 
-function showFollowUp(show) {
-  followUpPanel.hidden = !show;
-  followUpOpen.setAttribute("aria-expanded", String(show));
+function cancelPendingFollowUps() {
+  snippetFollowUp.cancel();
+  diffFollowUp.cancel();
 }
-
-followUpOpen.addEventListener("click", () => {
-  showFollowUp(followUpPanel.hidden);
-  if (!followUpPanel.hidden) followUpQuestion.focus();
-});
-followUpQuestion.addEventListener("input", syncFollowUp);
-followUpQuestion.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.isComposing) {
-    event.preventDefault();
-    followUpSend.click();
-  }
-});
-followUpSend.addEventListener("click", async () => {
-  if (!lastAnalysis || followUpSend.disabled || followUpSend.hidden ||
-      analysisInputChanged(lastAnalysis) || pendingFollowUp) return;
-  const current = lastAnalysis;
-  const request = {};
-  pendingFollowUp = request;
-  followUpStatus.textContent = "Sending question…";
-  syncFollowUp();
-
-  try {
-    const response = await fetch("/api/analyze", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        ...current,
-        followUp: { question: followUpQuestion.value, answer: originalAnswer },
-      }),
-    });
-    const result = await response.json();
-    if (pendingFollowUp !== request || analysisInputChanged(current)) return;
-    if (!response.ok || typeof result.reply !== "string" || !result.reply.trim()) {
-      throw new Error("No follow-up reply");
-    }
-    renderAnalysisText(followUpReply, result.reply, false);
-    followUpReply.hidden = false;
-    followUpStatus.textContent = "";
-  } catch {
-    if (pendingFollowUp === request && !analysisInputChanged(current)) {
-      followUpStatus.textContent = "Couldn’t send your question. Try again.";
-    }
-  } finally {
-    if (pendingFollowUp === request) {
-      pendingFollowUp = null;
-      if (analysisInputChanged(current)) followUpStatus.textContent = "";
-      syncFollowUp();
-    }
-  }
-});
 
 async function runAnalysis(input) {
   if (analyze.disabled) return;
@@ -842,9 +901,7 @@ async function runAnalysis(input) {
   }
 
   analyze.disabled = true;
-  pendingFollowUp = null;
-  followUpStatus.textContent = "";
-  syncFollowUp();
+  cancelPendingFollowUps();
   explainSelection.setAttribute("aria-disabled", "true");
   analyze.textContent = "Analyzing…";
   setStatus(submission.selection ? "Explaining the selected code." : "Analyzing the submitted snippet.");
@@ -868,11 +925,11 @@ async function runAnalysis(input) {
     const { explanation } = result;
     const summary = typeof result.summary === "string" ? result.summary.trim() : "";
     const correctionText = typeof result.correction === "string" ? result.correction : "";
-    originalAnswer = { summary, explanation, correction: correctionText };
-    followUpQuestion.value = "";
-    followUpReply.replaceChildren();
-    followUpReply.hidden = true;
-    showFollowUp(false);
+    snippetFollowUp.reset({
+      submission,
+      answer: { summary, explanation, correction: correctionText },
+      isCurrent: () => !analysisInputChanged(submission),
+    });
     answerSummary.textContent = summary;
     answerSummary.hidden = !summary;
     const canCopy = submission.action === "suggest-fix";
