@@ -497,8 +497,8 @@ editor.addEventListener("input", () => {
   }
   markAnswer();
 });
-form.addEventListener("change", () => {
-  syncCompilerError();
+form.addEventListener("change", (event) => {
+  if (event.target.name === "action") syncCompilerError();
   markAnswer();
 });
 compilerErrorToggle.addEventListener("click", () => {
