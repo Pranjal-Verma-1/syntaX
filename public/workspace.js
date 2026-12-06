@@ -20,6 +20,12 @@ const returnSelection = document.querySelector("#return-selection");
 const staleSelectionRange = document.querySelector("#stale-selection-range");
 const status = document.querySelector("#analysis-status");
 const answer = document.querySelector("#analysis-answer");
+const followUpOpen = document.querySelector("#follow-up-open");
+const followUpPanel = document.querySelector("#follow-up-panel");
+const followUpQuestion = document.querySelector("#follow-up-question");
+const followUpSend = document.querySelector("#follow-up-send");
+const followUpStatus = document.querySelector("#follow-up-status");
+const followUpReply = document.querySelector("#follow-up-reply");
 const stale = document.querySelector("#analysis-stale");
 const placeholder = document.querySelector("#analysis-placeholder");
 const fix = document.querySelector("#analysis-fix");
@@ -29,6 +35,8 @@ const applyStatus = document.querySelector("#apply-status");
 const editorFeedback = document.querySelector("#editor-fix-feedback");
 const changedMessage = "Code changed. Analyze again to apply this fix.";
 let lastAnalysis;
+let originalAnswer;
+let pendingFollowUp;
 let selectedRange;
 let editorRange;
 let sourceFile;
@@ -306,6 +314,7 @@ function markAnswer() {
   stale.textContent = changedCode ? "Answer for an earlier snippet" : "Answer for the previous action";
   updateApplyPreview(changedCode, changedAction);
   updateSelectionLabel(changedCode);
+  syncFollowUp();
 }
 
 function setStatus(message, error = false) {
@@ -453,6 +462,69 @@ explainSelection.addEventListener("click", () => {
   runAnalysis({ code, action: "explain", selection: { start, end } });
 });
 
+function syncFollowUp() {
+  const changedCode = lastAnalysis && lastAnalysis.code !== editor.value;
+  const completed = !followUpReply.hidden;
+  followUpQuestion.readOnly = Boolean(pendingFollowUp) || completed;
+  followUpSend.hidden = completed;
+  followUpSend.disabled = Boolean(pendingFollowUp || changedCode) || analyze.disabled || !followUpQuestion.value.trim();
+}
+
+function showFollowUp(show) {
+  followUpPanel.hidden = !show;
+  followUpOpen.setAttribute("aria-expanded", String(show));
+}
+
+followUpOpen.addEventListener("click", () => {
+  showFollowUp(followUpPanel.hidden);
+  if (!followUpPanel.hidden) followUpQuestion.focus();
+});
+followUpQuestion.addEventListener("input", syncFollowUp);
+followUpQuestion.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.isComposing) {
+    event.preventDefault();
+    followUpSend.click();
+  }
+});
+followUpSend.addEventListener("click", async () => {
+  if (!lastAnalysis || followUpSend.disabled || followUpSend.hidden ||
+      editor.value !== lastAnalysis.code || pendingFollowUp) return;
+  const current = lastAnalysis;
+  const request = {};
+  pendingFollowUp = request;
+  followUpStatus.textContent = "Sending question…";
+  syncFollowUp();
+
+  try {
+    const response = await fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...current,
+        followUp: { question: followUpQuestion.value, answer: originalAnswer },
+      }),
+    });
+    const result = await response.json();
+    if (pendingFollowUp !== request || editor.value !== current.code) return;
+    if (!response.ok || typeof result.reply !== "string" || !result.reply.trim()) {
+      throw new Error("No follow-up reply");
+    }
+    renderAnalysisText(followUpReply, result.reply, false);
+    followUpReply.hidden = false;
+    followUpStatus.textContent = "";
+  } catch {
+    if (pendingFollowUp === request && editor.value === current.code) {
+      followUpStatus.textContent = "Couldn’t send your question. Try again.";
+    }
+  } finally {
+    if (pendingFollowUp === request) {
+      pendingFollowUp = null;
+      if (editor.value !== current.code) followUpStatus.textContent = "";
+      syncFollowUp();
+    }
+  }
+});
+
 async function runAnalysis(submission) {
   if (analyze.disabled) return;
   if (!submission.code.trim()) {
@@ -463,6 +535,9 @@ async function runAnalysis(submission) {
   }
 
   analyze.disabled = true;
+  pendingFollowUp = null;
+  followUpStatus.textContent = "";
+  syncFollowUp();
   explainSelection.setAttribute("aria-disabled", "true");
   analyze.textContent = "Analyzing…";
   setStatus(submission.selection ? "Explaining the selected code." : "Analyzing the submitted snippet.");
@@ -484,6 +559,12 @@ async function runAnalysis(submission) {
     }
 
     lastAnalysis = submission;
+    const { summary, explanation, correction: correctionText } = result;
+    originalAnswer = { summary, explanation, correction: correctionText };
+    followUpQuestion.value = "";
+    followUpReply.replaceChildren();
+    followUpReply.hidden = true;
+    showFollowUp(false);
     document.querySelector("#analysis-summary").textContent = result.summary;
     const canCopy = submission.action === "suggest-fix";
     pendingEdit = canCopy && uniqueEditStart(result.edit, submission.code) >= 0 ? result.edit : null;
@@ -503,6 +584,7 @@ async function runAnalysis(submission) {
     setStatus("Analysis couldn’t load. Try again in a moment. Your code is still in the editor.", true);
   } finally {
     analyze.disabled = false;
+    syncFollowUp();
     explainSelection.removeAttribute("aria-disabled");
     analyze.textContent = "Analyze code";
   }

@@ -1268,3 +1268,21 @@ h1 > span { color: var(--accent); }
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.workspace-follow-up { margin-top: .85rem; padding-top: .75rem; border-top: 1px solid var(--border); }
+.workspace-follow-up .button { font-family: inherit; }
+.workspace-follow-up label { display: block; margin: .75rem 0 .35rem; font-size: .8rem; font-weight: 750; }
+.workspace-follow-up input {
+  width: 100%;
+  min-width: 0;
+  padding: .5rem .6rem;
+  border: 1px solid var(--border);
+  border-radius: .45rem;
+  background: var(--panel);
+  color: var(--ink);
+  font: 1rem var(--font-sans);
+}
+.workspace-follow-up p { margin: .45rem 0; overflow-wrap: anywhere; }
+.workspace-follow-up button:disabled { opacity: .55; cursor: default; }
+.workspace-follow-up button[hidden], .follow-up-status:empty { display: none; }
+.follow-up-reply { margin-top: .55rem; white-space: pre-wrap; }

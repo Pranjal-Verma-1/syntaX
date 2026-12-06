@@ -115,6 +115,17 @@
                   <button class="button button-dark" id="apply-fix" type="button">Apply fix</button>
                 </div>
                 <p class="apply-status" id="apply-status" role="status"></p>
+                <div class="workspace-follow-up">
+                  <button class="button example-control" type="button" id="follow-up-open" aria-expanded="false" aria-controls="follow-up-panel">Ask a follow-up</button>
+                  <div id="follow-up-panel" hidden>
+                    <label for="follow-up-question">Your question</label>
+                    <input id="follow-up-question" type="text" maxlength="1000" autocomplete="off" enterkeyhint="send" aria-describedby="follow-up-disclosure">
+                    <p id="follow-up-disclosure">Your original code and previous answer are sent to Google Gemini with your question.</p>
+                    <button class="button button-dark" type="button" id="follow-up-send" disabled>Send question</button>
+                    <p class="follow-up-status" id="follow-up-status" role="status"></p>
+                    <div class="follow-up-reply" id="follow-up-reply" hidden></div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
