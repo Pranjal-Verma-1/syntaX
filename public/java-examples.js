@@ -62,6 +62,26 @@ ${statements.map((line) => "    " + line).join("\n")}
 export const originalMarks = marksExample("marks-bug", "suggest-fix", false);
 export const fixedMarks = marksExample("marks-fix", "explain", true);
 
+export const missingSymbolExample = {
+  action: "suggest-fix",
+  filename: "Marks.java",
+  source: `public class Marks {
+  public static void main(String[] args) {
+    int totalMarks = 17;
+    System.out.println(totalMark);
+  }
+}
+`,
+  // Captured from OpenJDK javac with Marks.java as a relative input.
+  diagnostic: `Marks.java:4: error: cannot find symbol
+    System.out.println(totalMark);
+                       ^
+  symbol:   variable totalMark
+  location: class Marks
+1 error
+`,
+};
+
 export const javaExamples = new Map(
   [buggyLoop, fixedLoop, originalMarks, fixedMarks].map((example) => [example.id, example]),
 );

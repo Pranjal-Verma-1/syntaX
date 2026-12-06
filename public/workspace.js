@@ -1,5 +1,5 @@
 import { enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
-import { buggyLoop, fixedMarks, javaExamples, originalMarks } from "./java-examples.js";
+import { buggyLoop, fixedMarks, javaExamples, missingSymbolExample, originalMarks } from "./java-examples.js";
 import { consumeWorkspaceHandoff, readWorkspaceDraft, writeWorkspaceDraft } from "./workspace-draft.js";
 import { compilerLineTargets } from "./compiler-line-targets.js";
 import { isAnswerLanguage, readAnswerLanguage, saveAnswerLanguage } from "./answer-language.js";
@@ -21,6 +21,7 @@ const compilerErrorToggle = document.querySelector("#compiler-error-toggle");
 const compilerErrorPanel = document.querySelector("#compiler-error-panel");
 const compilerError = document.querySelector("#compiler-error");
 const compilerErrorValidation = document.querySelector("#compiler-error-validation");
+const exampleCompilerOutput = document.querySelector("#example-compiler-output");
 const compilerErrorLines = document.querySelector("#compiler-error-lines");
 const analyze = document.querySelector("#analyze-code");
 const explainSelection = document.querySelector("#explain-selection");
@@ -53,6 +54,7 @@ let selectedRange;
 let editorRange;
 let sourceFile;
 let pendingEdit;
+let bundledCompilerError;
 let appliedSource = null;
 let applyError = "";
 
@@ -131,6 +133,11 @@ function currentCompilerLineTargets() {
 }
 
 function validateCompilerError() {
+  const showsExample = bundledCompilerError === compilerError.value;
+  exampleCompilerOutput.hidden = !showsExample;
+  compilerError.setAttribute("aria-describedby", showsExample
+    ? "example-compiler-output compiler-error-help compiler-error-validation"
+    : "compiler-error-help compiler-error-validation");
   const valid = compilerError.value.length <= Number(compilerError.dataset.limit);
   if (valid) compilerError.removeAttribute("aria-invalid");
   else compilerError.setAttribute("aria-invalid", "true");
@@ -156,16 +163,18 @@ function showSourceFile(file) {
   if (!sourceFile) downloadName.value = file.name;
 }
 
-function loadEditorSource(code, file, { restoring = false, action } = {}) {
+function loadEditorSource(code, file, { restoring = false, action, diagnostic } = {}) {
   const changed = editor.value !== code;
-  if (changed && editor.value !== loadedSource &&
+  const replacingDiagnostic = diagnostic !== undefined && diagnostic !== compilerError.value;
+  if ((changed || replacingDiagnostic) && editor.value !== loadedSource &&
       !window.confirm(`Replace your edited code with ${file.name}?`)) return false;
 
-  if (changed || file.name !== sourceFile?.name || file.origin !== sourceFile?.origin ||
+  if (diagnostic !== undefined || changed || file.name !== sourceFile?.name || file.origin !== sourceFile?.origin ||
       file.lineEnding !== sourceFile?.lineEnding) {
-    compilerError.value = "";
+    bundledCompilerError = diagnostic;
+    compilerError.value = diagnostic ?? "";
     validateCompilerError();
-    compilerErrorToggle.setAttribute("aria-expanded", "false");
+    compilerErrorToggle.setAttribute("aria-expanded", String(diagnostic !== undefined));
   }
   draftAttached = restoring;
   draftReplacementDeclined = false;
@@ -526,10 +535,14 @@ document.querySelector("#cancel-java-example").addEventListener("click", closeEx
 for (const [button, example] of [
   ["#load-array-example", buggyLoop],
   ["#load-marks-example", originalMarks],
+  ["#load-symbol-example", missingSymbolExample],
 ]) {
   document.querySelector(button).addEventListener("click", () => {
     closeExamplePicker();
-    if (loadEditorSource(example.source, exampleFile(example), { action: example.action })) {
+    if (loadEditorSource(example.source, exampleFile(example), {
+      action: example.action,
+      diagnostic: example.diagnostic,
+    })) {
       fileChoice++;
     }
   });

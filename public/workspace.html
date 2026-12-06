@@ -65,6 +65,7 @@
             <div class="java-example-choices">
               <button type="button" class="button example-control" id="load-array-example" autofocus>Array index out of bounds</button>
               <button type="button" class="button example-control" id="load-marks-example">Integer division</button>
+              <button type="button" class="button example-control" id="load-symbol-example">Cannot find symbol</button>
             </div>
             <button type="button" class="button example-control java-example-cancel" id="cancel-java-example">Cancel</button>
           </dialog>
@@ -113,6 +114,7 @@
             </div>
             <div class="compiler-error-panel" id="compiler-error-panel" hidden>
               <label for="compiler-error">Compiler error (optional)</label>
+              <p id="example-compiler-output" hidden>Example compiler output</p>
               <textarea id="compiler-error" rows="3" data-limit="__COMPILER_ERROR_LIMIT__" aria-describedby="compiler-error-help compiler-error-validation" spellcheck="false" autocomplete="off"></textarea>
               <p id="compiler-error-help">Up to 4,000 characters.</p>
               <p id="compiler-error-validation" role="status"></p>
