@@ -39,7 +39,34 @@ function alignLines(before, after, beforeStart, afterStart, aligned) {
   alignLines(right, after.slice(split), beforeStart + middle, afterStart + split, aligned);
 }
 
-export function changedLines(original, source) {
+function lineOffsets(lines) {
+  let offset = 0;
+  return lines.map((line) => {
+    const start = offset;
+    offset += line.length + 1;
+    return start;
+  });
+}
+
+function revertRange(source, lines, offsets, start, end, restored) {
+  if (end < lines.length) {
+    return {
+      start: offsets[start],
+      end: offsets[end],
+      replacement: restored.length ? restored.join("\n") + "\n" : "",
+    };
+  }
+
+  // At EOF the separator belongs to the change only when a previous line remains.
+  const hasPrevious = start > 0;
+  return {
+    start: start === lines.length ? source.length : offsets[start] - Number(hasPrevious),
+    end: source.length,
+    replacement: (hasPrevious && restored.length ? "\n" : "") + restored.join("\n"),
+  };
+}
+
+export function changedLineGroups(original, source) {
   if (original === source) return [];
   const before = original === "" ? [] : original.split("\n");
   const after = source === "" ? [] : source.split("\n");
@@ -61,35 +88,59 @@ export function changedLines(original, source) {
   }
   aligned.push([beforeEnd, afterEnd]);
 
-  const changes = [];
+  const offsets = lineOffsets(after);
+  const groups = [];
   let previous = start;
   let current = start;
   for (const [beforeLine, afterLine] of aligned) {
+    if (previous === beforeLine && current === afterLine) {
+      previous++;
+      current++;
+      continue;
+    }
+    const edit = revertRange(source, after, offsets, current, afterLine, before.slice(previous, beforeLine));
+    const changes = [];
     for (; previous < beforeLine; previous++) {
       changes.push({ kind: "removed", line: previous + 1, text: before[previous] });
     }
     for (; current < afterLine; current++) {
       changes.push({ kind: "added", line: current + 1, text: after[current] });
     }
+    groups.push({ changes, ...edit });
     previous++;
     current++;
   }
-  return changes;
+  return groups;
 }
 
-export function renderWorkspaceChanges(list, changes) {
+function changeLine({ kind, line, text }) {
+  const row = document.createElement("li");
+  row.dataset.change = kind;
+  const label = document.createElement("span");
+  label.className = "workspace-change-label";
+  label.textContent = (kind === "added" ? "Added" : "Removed") + " · line " + line;
+  const code = document.createElement("code");
+  code.className = "workspace-change-text";
+  code.textContent = text;
+  row.append(label, code);
+  return row;
+}
+
+export function renderWorkspaceChanges(list, groups, revert) {
   const rows = document.createDocumentFragment();
-  for (const { kind, line, text } of changes) {
-    const row = document.createElement("li");
-    row.dataset.change = kind;
-    const label = document.createElement("span");
-    label.className = "workspace-change-label";
-    label.textContent = (kind === "added" ? "Added" : "Removed") + " · line " + line;
-    const code = document.createElement("code");
-    code.className = "workspace-change-text";
-    code.textContent = text;
-    row.append(label, code);
-    rows.append(row);
-  }
+  groups.forEach((group, index) => {
+    const item = document.createElement("div");
+    item.className = "workspace-change-group";
+    item.setAttribute("role", "listitem");
+    const changes = document.createElement("ul");
+    changes.append(...group.changes.map(changeLine));
+    const button = document.createElement("button");
+    button.className = "load-example";
+    button.type = "button";
+    button.textContent = "Revert this change";
+    button.addEventListener("click", () => revert(group, index));
+    item.append(changes, button);
+    rows.append(item);
+  });
   list.replaceChildren(rows);
 }

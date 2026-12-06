@@ -107,9 +107,10 @@
             </div>
           </div>
           <section class="workspace-changes" id="workspace-changes" aria-labelledby="workspace-changes-title" hidden>
-            <h2 id="workspace-changes-title">Changes since opening</h2>
+            <h2 id="workspace-changes-title" tabindex="-1">Changes since opening</h2>
             <p id="workspace-changes-empty">No changes since opening</p>
-            <ul id="workspace-changes-list" tabindex="0" aria-label="Changed lines" hidden></ul>
+            <p id="workspace-changes-feedback" role="status"></p>
+            <div id="workspace-changes-list" role="list" tabindex="0" aria-label="Change groups" hidden></div>
           </section>
           <div class="workspace-source">
             <div class="workspace-source-preview" aria-hidden="true" hidden><div class="workspace-source-lines"></div></div>

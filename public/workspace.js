@@ -1,5 +1,5 @@
 import { enableCodeSearch } from "./workspace-code-search.js";
-import { changedLines, renderWorkspaceChanges } from "./workspace-changes.js";
+import { changedLineGroups, renderWorkspaceChanges } from "./workspace-changes.js";
 import { describeRange, enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
 import { buggyLoop, fixedMarks, javaExamples, missingSymbolExample, originalMarks } from "./java-examples.js";
 import { consumeWorkspaceHandoff, readWorkspaceDraft, writeWorkspaceDraft } from "./workspace-draft.js";
@@ -14,6 +14,7 @@ const changesPanel = document.querySelector("#workspace-changes");
 const changesTitle = document.querySelector("#workspace-changes-title");
 const changesEmpty = document.querySelector("#workspace-changes-empty");
 const changesList = document.querySelector("#workspace-changes-list");
+const changesFeedback = document.querySelector("#workspace-changes-feedback");
 const draftPrompt = document.querySelector("#draft-prompt");
 const draftQuestion = document.querySelector("#draft-question");
 const javaFileInput = document.querySelector("#java-file-input");
@@ -326,11 +327,39 @@ enableCodeSearch(editor, readSelection);
 
 function syncChanges() {
   if (changesPanel.hidden) return;
-  const changes = changedLines(documentBaseline.code, editor.value);
-  changesTitle.textContent = documentBaseline.kind === "restore" ? "Changes since restore" : "Changes since opening";
-  changesEmpty.hidden = changes.length > 0;
-  changesList.hidden = !changes.length;
-  renderWorkspaceChanges(changesList, changes);
+  const baseline = documentBaseline;
+  const source = editor.value;
+  const groups = changedLineGroups(baseline.code, source);
+  changesTitle.textContent = baseline.kind === "restore" ? "Changes since restore" : "Changes since opening";
+  changesEmpty.hidden = groups.length > 0;
+  changesList.hidden = !groups.length;
+  changesFeedback.textContent = "";
+  renderWorkspaceChanges(changesList, groups, (group, index) => {
+    revertWorkspaceChange(baseline, source, group, index);
+  });
+}
+
+function focusNextChange(index) {
+  const next = changesList.querySelectorAll("button")[index] ?? changesTitle;
+  next.focus();
+}
+
+function revertWorkspaceChange(baseline, source, { start, end, replacement }, index) {
+  if (baseline !== documentBaseline || source !== editor.value) {
+    syncChanges();
+    changesFeedback.textContent = "Code or baseline changed. Review the refreshed diff.";
+    focusNextChange(index);
+    return;
+  }
+
+  const updated = source.slice(0, start) + replacement + source.slice(end);
+  if (updated.length > editor.maxLength) {
+    changesFeedback.textContent = "Reverting this change would exceed the code limit.";
+    return;
+  }
+  replaceEditorSelection(editor, start, end, replacement);
+  changesFeedback.textContent = editor.value === updated ? "Change reverted." : "Couldn’t revert this change.";
+  focusNextChange(index);
 }
 
 viewChanges.addEventListener("click", () => {
