@@ -899,6 +899,7 @@ h1 > span { color: var(--accent); }
 #workspace-changes-feedback:not(:empty) { margin-bottom: .4rem; }
 .workspace-change-group + .workspace-change-group { margin-top: .65rem; padding-top: .5rem; border-top: 1px solid var(--chrome-border); }
 .workspace-change-group .load-example { margin: .3rem 0; }
+.workspace-change-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
 .workspace-changes li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

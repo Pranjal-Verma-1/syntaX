@@ -15,6 +15,13 @@ const changesTitle = document.querySelector("#workspace-changes-title");
 const changesEmpty = document.querySelector("#workspace-changes-empty");
 const changesList = document.querySelector("#workspace-changes-list");
 const changesFeedback = document.querySelector("#workspace-changes-feedback");
+const changesDisclosure = document.querySelector("#workspace-changes-disclosure");
+const changeExplanationStatus = document.querySelector("#change-explanation-status");
+const changeExplanation = document.querySelector("#change-explanation");
+const changeExplanationTitle = document.querySelector("#change-explanation-title");
+const changeExplanationStale = document.querySelector("#change-explanation-stale");
+const changeExplanationSummary = document.querySelector("#change-explanation-summary");
+const changeExplanationBody = document.querySelector("#change-explanation-body");
 const draftPrompt = document.querySelector("#draft-prompt");
 const draftQuestion = document.querySelector("#draft-question");
 const javaFileInput = document.querySelector("#java-file-input");
@@ -57,6 +64,8 @@ const editorFeedback = document.querySelector("#editor-fix-feedback");
 const changedMessage = "Code changed. Analyze again to apply this fix.";
 const diagnosticChangedMessage = "Compiler error changed. Analyze again to apply this fix.";
 let lastAnalysis;
+let pendingChangeExplanation;
+let displayedChangeExplanation;
 let originalAnswer;
 let pendingFollowUp;
 let selectedRange;
@@ -326,22 +335,96 @@ syncDownload();
 enableCodeSearch(editor, readSelection);
 
 function syncChanges() {
+  syncChangeExplanation();
   if (changesPanel.hidden) return;
   const baseline = documentBaseline;
   const source = editor.value;
   const groups = changedLineGroups(baseline.code, source);
   changesTitle.textContent = baseline.kind === "restore" ? "Changes since restore" : "Changes since opening";
   changesEmpty.hidden = groups.length > 0;
+  changesDisclosure.hidden = !groups.length;
   changesList.hidden = !groups.length;
   changesFeedback.textContent = "";
-  renderWorkspaceChanges(changesList, groups, (group, index) => {
-    revertWorkspaceChange(baseline, source, group, index);
+  renderWorkspaceChanges(changesList, groups, {
+    revert: (group, index) => revertWorkspaceChange(baseline, source, group, index),
+    explain: (group, index, button) => explainWorkspaceChange(baseline, source, group, index, button),
   });
 }
 
 function focusNextChange(index) {
-  const next = changesList.querySelectorAll("button")[index] ?? changesTitle;
+  const next = changesList.querySelectorAll("[data-revert-change]")[index] ?? changesTitle;
   next.focus();
+}
+
+function isCurrentChange(change) {
+  return change.baseline === documentBaseline && change.source === editor.value;
+}
+
+function setChangeExplanationStatus(message) {
+  changeExplanationStatus.hidden = !message;
+  changeExplanationStatus.textContent = message;
+}
+
+function syncChangeExplanation() {
+  if (pendingChangeExplanation && !isCurrentChange(pendingChangeExplanation)) {
+    pendingChangeExplanation = undefined;
+    setChangeExplanationStatus("");
+  }
+  if (displayedChangeExplanation) {
+    changeExplanationStale.hidden = isCurrentChange(displayedChangeExplanation);
+  }
+}
+
+function changeLineLabel({ startLine, endLine }) {
+  return startLine === endLine ? "line " + startLine : "lines " + startLine + "–" + endLine;
+}
+
+async function explainWorkspaceChange(baseline, source, { explanation }, index, button) {
+  const request = { baseline, source };
+  if (!isCurrentChange(request)) {
+    syncChanges();
+    changesFeedback.textContent = "Code or baseline changed. Review the refreshed diff.";
+    focusNextChange(index);
+    return;
+  }
+  const filename = sourceFile?.name ?? draftFilename();
+  const { before, after } = explanation;
+  const lines = after.endLine < after.startLine ? "original " + changeLineLabel(before) : changeLineLabel(after);
+  pendingChangeExplanation = request;
+  setChangeExplanationStatus("Explaining change in " + filename + "…");
+  try {
+    const response = await fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "explain-change", language: answerLanguage.value, change: explanation }),
+    });
+    const result = await response.json();
+    if (pendingChangeExplanation !== request || !isCurrentChange(request)) return;
+    if (!response.ok || typeof result?.explanation !== "string" || !result.explanation.trim()) {
+      setChangeExplanationStatus(result?.error ?? "Couldn’t explain this change. Try again.");
+      return;
+    }
+
+    displayedChangeExplanation = request;
+    changeExplanationTitle.textContent = filename + " · " + lines;
+    changeExplanationSummary.textContent = typeof result.summary === "string" ? result.summary : "";
+    changeExplanationSummary.hidden = !changeExplanationSummary.textContent;
+    renderAnalysisText(changeExplanationBody, result.explanation, false);
+    changeExplanation.hidden = false;
+    changeExplanationStale.hidden = true;
+    placeholder.hidden = true;
+    setChangeExplanationStatus("");
+    if (document.activeElement === button) changeExplanationTitle.focus();
+  } catch {
+    if (pendingChangeExplanation === request && isCurrentChange(request)) {
+      setChangeExplanationStatus("Couldn’t explain this change. Try again.");
+    }
+  } finally {
+    if (pendingChangeExplanation === request) {
+      pendingChangeExplanation = undefined;
+      if (!isCurrentChange(request)) setChangeExplanationStatus("");
+    }
+  }
 }
 
 function revertWorkspaceChange(baseline, source, { start, end, replacement }, index) {

@@ -66,6 +66,18 @@ function revertRange(source, lines, offsets, start, end, restored) {
   };
 }
 
+function alignedContext(lines, aligned, index, before, after, direction) {
+  const context = [];
+  while (context.length < 3 && before >= 0 && before < lines.length &&
+      aligned[index]?.[0] === before && aligned[index]?.[1] === after) {
+    context.push(lines[before]);
+    index += direction;
+    before += direction;
+    after += direction;
+  }
+  return direction < 0 ? context.reverse() : context;
+}
+
 export function changedLineGroups(original, source) {
   if (original === source) return [];
   const before = original === "" ? [] : original.split("\n");
@@ -82,23 +94,32 @@ export function changedLineGroups(original, source) {
   const beforeMiddle = before.slice(start, beforeEnd);
   const afterMiddle = after.slice(start, afterEnd);
   const afterValues = new Set(afterMiddle);
-  const aligned = [];
+  const aligned = Array.from({ length: start }, (_, index) => [index, index]);
   if (beforeMiddle.some((line) => afterValues.has(line))) {
     alignLines(beforeMiddle, afterMiddle, start, start, aligned);
   }
-  aligned.push([beforeEnd, afterEnd]);
+  for (let offset = 0; beforeEnd + offset <= before.length; offset++) {
+    aligned.push([beforeEnd + offset, afterEnd + offset]);
+  }
 
   const offsets = lineOffsets(after);
   const groups = [];
-  let previous = start;
-  let current = start;
-  for (const [beforeLine, afterLine] of aligned) {
+  let previous = 0;
+  let current = 0;
+  for (const [index, [beforeLine, afterLine]] of aligned.entries()) {
     if (previous === beforeLine && current === afterLine) {
       previous++;
       current++;
       continue;
     }
-    const edit = revertRange(source, after, offsets, current, afterLine, before.slice(previous, beforeLine));
+    const restored = before.slice(previous, beforeLine);
+    const edit = revertRange(source, after, offsets, current, afterLine, restored);
+    const explanation = {
+      before: { startLine: previous + 1, endLine: beforeLine, text: restored.join("\n") },
+      after: { startLine: current + 1, endLine: afterLine, text: after.slice(current, afterLine).join("\n") },
+      contextBefore: alignedContext(before, aligned, index - 1, previous - 1, current - 1, -1),
+      contextAfter: alignedContext(before, aligned, index, beforeLine, afterLine, 1),
+    };
     const changes = [];
     for (; previous < beforeLine; previous++) {
       changes.push({ kind: "removed", line: previous + 1, text: before[previous] });
@@ -106,7 +127,7 @@ export function changedLineGroups(original, source) {
     for (; current < afterLine; current++) {
       changes.push({ kind: "added", line: current + 1, text: after[current] });
     }
-    groups.push({ changes, ...edit });
+    groups.push({ changes, explanation, ...edit });
     previous++;
     current++;
   }
@@ -126,7 +147,7 @@ function changeLine({ kind, line, text }) {
   return row;
 }
 
-export function renderWorkspaceChanges(list, groups, revert) {
+export function renderWorkspaceChanges(list, groups, { revert, explain }) {
   const rows = document.createDocumentFragment();
   groups.forEach((group, index) => {
     const item = document.createElement("div");
@@ -138,8 +159,18 @@ export function renderWorkspaceChanges(list, groups, revert) {
     button.className = "load-example";
     button.type = "button";
     button.textContent = "Revert this change";
+    button.dataset.revertChange = "";
     button.addEventListener("click", () => revert(group, index));
-    item.append(changes, button);
+    const explainButton = document.createElement("button");
+    explainButton.className = "load-example";
+    explainButton.type = "button";
+    explainButton.textContent = "Explain this change";
+    explainButton.setAttribute("aria-describedby", "workspace-changes-disclosure");
+    explainButton.addEventListener("click", () => explain(group, index, explainButton));
+    const actions = document.createElement("div");
+    actions.className = "workspace-change-actions";
+    actions.append(button, explainButton);
+    item.append(changes, actions);
     rows.append(item);
   });
   list.replaceChildren(rows);

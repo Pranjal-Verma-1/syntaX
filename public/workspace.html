@@ -109,6 +109,7 @@
           <section class="workspace-changes" id="workspace-changes" aria-labelledby="workspace-changes-title" hidden>
             <h2 id="workspace-changes-title" tabindex="-1">Changes since opening</h2>
             <p id="workspace-changes-empty">No changes since opening</p>
+            <p id="workspace-changes-disclosure" hidden>Explain this change sends the selected group’s original and edited text, line numbers, and up to three unchanged lines on each side to Google Gemini. Google may use free-tier submissions to improve its products.</p>
             <p id="workspace-changes-feedback" role="status"></p>
             <div id="workspace-changes-list" role="list" tabindex="0" aria-label="Change groups" hidden></div>
           </section>
@@ -161,6 +162,13 @@
             <button type="submit" class="button button-dark analyze-button" id="analyze-code" aria-describedby="gemini-disclosure">Analyze code</button>
 
             <!--AI_SETUP-->
+            <p class="analysis-status" id="change-explanation-status" role="status" hidden></p>
+            <section class="analysis-result" id="change-explanation" aria-labelledby="change-explanation-title" aria-live="polite" hidden>
+              <h2 id="change-explanation-title" tabindex="-1"></h2>
+              <p class="chip chip-accent stale-label" id="change-explanation-stale" hidden>Explanation for an earlier version</p>
+              <p id="change-explanation-summary" hidden></p>
+              <div class="analysis-explanation" id="change-explanation-body"></div>
+            </section>
             <p class="analysis-status" id="analysis-status" role="status"></p>
             <div class="analysis-result" id="analysis-result" aria-live="polite">
               <p id="analysis-placeholder">Your analysis will appear here.</p>
