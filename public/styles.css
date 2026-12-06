@@ -703,17 +703,6 @@ h1 > span { color: var(--accent); }
 .loop-token-bug { background: #472e19; color: #ffd3a0; }
 .loop-token-error { background: #4b2220; color: #ffb1a4; }
 .loop-token-fix { background: #233a2a; color: #b9ecbe; }
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  align-items: center;
-  column-gap: 1.2rem;
-  row-gap: .45rem;
-}
-.kit-link { color: var(--muted-dark); font-size: .83rem; text-underline-offset: .22em; }
-.kit-link:hover { color: var(--on-dark); text-decoration: underline; }
-
 @media (max-width: 750px) {
   .feature-editor .editor-body { grid-template-columns: minmax(0, 1fr); }
 }
@@ -726,7 +715,6 @@ h1 > span { color: var(--accent); }
   .feature-mascot { margin-top: .15rem; }
   .example-controls { gap: .4rem; }
   .example-control { padding-inline: .71rem; font-size: .76rem; }
-  .footer-links { column-gap: .75rem; }
 }
 
 .workspace-page { padding-bottom: clamp(1.5rem, 6vw, 6rem); }
@@ -1155,3 +1143,58 @@ h1 > span { color: var(--accent); }
 }
 #preview-a-fix .marks-actions .button { margin: 0; }
 #marks-toggle { min-width: 6.8rem; cursor: pointer; font-family: inherit; }
+
+.home-footer {
+  background: var(--canvas);
+}
+.home-footer .footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  padding-block: clamp(2rem, 5vw, 5rem) clamp(1.5rem, 4vw, 3.5rem);
+}
+.home-footer .footer-copy p {
+  margin-block: 1rem 1.15rem;
+  color: var(--on-dark);
+  font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+  font-weight: 750;
+}
+.footer-explore {
+  min-width: min(10rem, 100%);
+}
+.footer-explore h2 {
+  margin: 0 0 .55rem;
+  font-size: 1rem;
+}
+.footer-explore ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.footer-explore li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.15rem;
+  color: var(--muted-dark);
+  font-size: .86rem;
+  text-underline-offset: .2em;
+}
+.footer-explore li a:hover { color: var(--on-dark); text-decoration: underline; }
+.footer-top-link {
+  margin-top: .65rem;
+  border-color: var(--border-dark);
+  color: var(--on-dark);
+}
+.footer-top-link:hover { background: var(--row); }
+.home-footer .footer-crop {
+  height: min(55vw, 49rem);
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (max-width: 620px) {
+  .home-footer .footer-inner { grid-template-columns: minmax(0, 1fr); }
+  .footer-explore li a { min-height: 2.65rem; }
+  .home-footer .footer-crop { height: max(13rem, 72vw); }
+}
