@@ -127,14 +127,23 @@
       </figure>
     </section>
 
-    <section class="peek-section shell" aria-labelledby="peek-title">
+    <section class="peek-section shell" id="preview-a-fix" aria-labelledby="peek-title">
       <div class="peek-stage" aria-hidden="true"><img class="peek-art" src="assets/mascot-neutral.png" width="440" height="440" alt=""></div>
       <div class="peek-card surface">
         <img class="peek-hands" src="assets/mascot-hands.svg" width="200" height="48" alt="">
-        <span class="chip chip-accent"><span aria-hidden="true">✦</span> Code explanations</span>
-        <h2 id="peek-title">A little help<br>goes a long way.</h2>
-        <p>Follow what each line does, one idea at a time.</p>
-        <a class="button button-dark" href="#workspace">See the Java example <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
+        <span class="chip chip-accent">Interactive example</span>
+        <h2 id="peek-title">Why does 17 / 2 print 8.0?</h2>
+        <figure class="editor marks-preview" aria-label="Interactive example, Marks.java">
+          <div class="editor-code">
+            <pre tabindex="0" aria-label="Marks.java preview"><code id="marks-code"><!--MARKS_SOURCE--></code></pre>
+          </div>
+          <figcaption class="marks-output">Output: <output id="marks-output"><!--MARKS_OUTPUT--></output></figcaption>
+        </figure>
+        <template id="marks-fixed-code"><!--MARKS_FIXED_SOURCE--></template>
+        <div class="marks-actions">
+          <button class="button button-dark" id="marks-toggle" type="button">Apply fix</button>
+          <a class="button example-control" id="marks-workspace" href="<!--MARKS_LINK-->">Open in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
+        </div>
       </div>
     </section>
 
@@ -178,6 +187,7 @@
     <div class="footer-crop" aria-hidden="true"><img src="assets/mascot-neutral.png" width="440" height="440" alt=""></div>
   </footer>
   <script src="java-example.js" type="module"></script>
+  <script src="marks-example.js" type="module"></script>
   <script src="homepage-motion.js" defer></script>
 </body>
 </html>

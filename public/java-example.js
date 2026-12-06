@@ -1,4 +1,4 @@
-import { buggyLoop, fixedLoop } from "./java-loop-examples.js";
+import { buggyLoop, fixedLoop } from "./java-examples.js";
 
 const feature = document.querySelector("#features");
 const controls = [...feature.querySelectorAll(".example-controls [data-mode]")];

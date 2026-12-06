@@ -1,26 +1,30 @@
-import { buggyLoop } from "../public/java-loop-examples.js";
+import { buggyLoop, originalMarks, fixedMarks } from "../public/java-examples.js";
 
-const tokens = /"[^"\r\n]*"|<=|names\[i\]|\b(?:public|class|static|void|for|int|Main|String|main|println)\b/g;
+const tokens = /\(double\)|\b\d+\b|"[^"\r\n]*"|<=|names\[i\]|\b(?:public|class|static|void|for|int|double|Main|String|main|println)\b/g;
 const keyword = /^(?:public|class|static|void|for|int)$/;
-const type = /^(?:Main|String)$/;
+const type = /^(?:Main|String|double)$/;
 
 function escapeHtml(text) {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
-function highlightLine(line) {
+function highlightLine(line, trackLoop = false) {
   let end = 0;
   let html = "";
   let lineAttributes = 'class="code-line"';
   for (const match of line.matchAll(tokens)) {
     const token = match[0];
     let attributes;
-    if (token === buggyLoop.operator) {
+    if (trackLoop && token === buggyLoop.operator) {
       attributes = 'id="loop-operator"';
       lineAttributes += ' id="loop-condition-line"';
-    } else if (token === "names[i]") {
+    } else if (trackLoop && token === "names[i]") {
       attributes = 'id="loop-access"';
       lineAttributes = 'class="code-line code-line-active" id="loop-print-line"';
+    } else if (token === "(double)") {
+      attributes = 'class="loop-token-fix marks-cast"';
+    } else if (/^\d/.test(token)) {
+      attributes = 'class="syntax-number"';
     } else if (token.startsWith('"')) {
       attributes = 'class="syntax-string" data-loop-name';
     } else {
@@ -33,4 +37,6 @@ function highlightLine(line) {
   return `<span ${lineAttributes}>${html}${escapeHtml(line.slice(end))}</span>`;
 }
 
-export const highlightedJavaLoop = buggyLoop.source.split("\n").map(highlightLine).join("\n");
+export const highlightedJavaLoop = buggyLoop.source.split("\n").map((line) => highlightLine(line, true)).join("\n");
+export const highlightedMarks = originalMarks.statements.map((line) => highlightLine(line)).join("\n");
+export const highlightedFixedMarks = fixedMarks.statements.map((line) => highlightLine(line)).join("\n");

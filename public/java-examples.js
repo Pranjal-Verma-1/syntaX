@@ -1,0 +1,50 @@
+function loopExample(id, operator, action) {
+  return {
+    id,
+    operator,
+    action,
+    filename: "Main.java",
+    source: `public class Main {
+  public static void main(String[] args) {
+    String[] names = {"Ada", "Linus"};
+    for (int i = 0;
+         i ${operator} names.length; i++) {
+      System.out.println(names[i]);
+    }
+  }
+}`,
+  };
+}
+
+export const buggyLoop = loopExample("loop-bug", "<=", "find-bug");
+export const fixedLoop = loopExample("loop-fix", "<", "explain");
+function marksExample(id, action, fixed) {
+  const totalMarks = 17;
+  const subjects = 2;
+  const statements = [
+    `int totalMarks = ${totalMarks};`,
+    `int subjects = ${subjects};`,
+    `double average = ${fixed ? "(double) " : ""}totalMarks / subjects;`,
+    "System.out.println(average);",
+  ];
+  const value = fixed ? totalMarks / subjects : Math.trunc(totalMarks / subjects);
+  return {
+    id,
+    action,
+    filename: "Marks.java",
+    statements,
+    output: value.toFixed(1),
+    source: `public class Marks {
+  public static void main(String[] args) {
+${statements.map((line) => "    " + line).join("\n")}
+  }
+}`,
+  };
+}
+
+export const originalMarks = marksExample("marks-bug", "suggest-fix", false);
+export const fixedMarks = marksExample("marks-fix", "explain", true);
+
+export const javaExamples = new Map(
+  [buggyLoop, fixedLoop, originalMarks, fixedMarks].map((example) => [example.id, example]),
+);

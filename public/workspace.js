@@ -1,5 +1,5 @@
 import { enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
-import { buggyLoop, javaLoopExamples } from "./java-loop-examples.js";
+import { buggyLoop, javaExamples } from "./java-examples.js";
 import { readWorkspaceDraft, writeWorkspaceDraft } from "./workspace-draft.js";
 
 const form = document.querySelector("#workspace-form");
@@ -37,11 +37,13 @@ let appliedSource = null;
 let applyError = "";
 
 const javaExample = buggyLoop.source;
-const exampleFile = { name: "Main.java", origin: "example", lineEnding: "\n" };
-const requestedExample = javaLoopExamples.get(new URLSearchParams(window.location.search).get("example"));
+function exampleFile(example) {
+  return { name: example.filename, origin: "example", lineEnding: "\n" };
+}
+const requestedExample = javaExamples.get(new URLSearchParams(window.location.search).get("example"));
 if (requestedExample) {
   editor.value = requestedExample.source;
-  showSourceFile(exampleFile);
+  showSourceFile(exampleFile(requestedExample));
   form.elements.action.value = requestedExample.action;
 }
 let loadedSource = editor.value;
@@ -389,7 +391,7 @@ editor.addEventListener("input", () => {
 });
 form.addEventListener("change", markAnswer);
 document.querySelector("#load-example").addEventListener("click", () => {
-  if (loadEditorSource(javaExample, exampleFile)) fileChoice++;
+  if (loadEditorSource(javaExample, exampleFile(buggyLoop))) fileChoice++;
 });
 
 document.querySelector("#open-java-file").addEventListener("click", () => {
