@@ -139,6 +139,10 @@ async function analyze(request, env) {
       input.code.length > maxCodeLength || !actions.has(input.action)) {
     return json({ error: "Enter up to 12,000 characters of code and choose an analysis action." }, 400);
   }
+  const language = Object.hasOwn(input, "language") ? input.language : "en";
+  if (language !== "en" && language !== "hinglish") {
+    return json({ error: "Choose English or Hinglish for the answer language." }, 400);
+  }
   const selection = readSelection(input);
   if (Object.hasOwn(input, "selection") && !selection) {
     return json({ error: "Select non-whitespace text within the snippet to explain." }, 400);
@@ -182,6 +186,10 @@ async function analyze(request, env) {
           followUp ? "Use plain text in the reply."
             : "Use a short summary and a concise plain-text explanation. Leave correction empty for actions other than suggesting a fix.",
           instruction,
+          language === "hinglish"
+            ? "Write explanatory prose in natural Hinglish: conversational Hindi in Roman (Latin) script, with familiar technical terms such as loop, index, and integer division kept in English. Avoid Devanagari. Apply this to the summary, explanation, and any follow-up reply."
+            : "Write explanatory prose in English, including any follow-up reply.",
+          "The answer language applies only to prose. Keep Java code, identifiers, string literals, quoted output, and exception names verbatim, except for the explicit code changes needed for a fix. Never translate or transliterate the correction code or the edit strings. Keep edit.original identical to the matched source, including whitespace.",
         ].join("\n") }] },
         contents: [{ role: "user", parts: [{ text: context }] }],
         generationConfig: {

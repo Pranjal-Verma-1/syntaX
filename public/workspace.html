@@ -82,14 +82,26 @@
             <span id="assistant-label">syntaX assistant</span>
           </div>
           <div class="note-content">
-            <fieldset class="analysis-options">
-              <legend>What should syntaX do?</legend>
-              <div class="analysis-actions">
-                <label><input type="radio" name="action" value="explain" checked><span class="button example-control">Explain</span></label>
-                <label><input type="radio" name="action" value="find-bug"><span class="button example-control">Find a bug</span></label>
-                <label><input type="radio" name="action" value="suggest-fix"><span class="button example-control">Suggest a fix</span></label>
+            <div class="analysis-settings">
+              <fieldset class="analysis-options">
+                <legend>What should syntaX do?</legend>
+                <div class="analysis-actions">
+                  <label><input type="radio" name="action" value="explain" checked><span class="button example-control">Explain</span></label>
+                  <label><input type="radio" name="action" value="find-bug"><span class="button example-control">Find a bug</span></label>
+                  <label><input type="radio" name="action" value="suggest-fix"><span class="button example-control">Suggest a fix</span></label>
+                </div>
+              </fieldset>
+              <div class="answer-language">
+                <label for="answer-language">Answer language</label>
+                <span class="answer-language-select">
+                  <select id="answer-language" aria-describedby="answer-language-description">
+                    <option value="en">English</option>
+                    <option value="hinglish">Hinglish</option>
+                  </select>
+                </span>
+                <span id="answer-language-description" hidden>Hinglish is Hindi in Roman script. This choice applies to your next analysis. Follow-ups use the language of the original answer.</span>
               </div>
-            </fieldset>
+            </div>
             <p class="analysis-disclosure" id="gemini-disclosure">Analyze code and Explain selection send your full snippet to Google Gemini for context. Google may use free-tier submissions to improve its products. <a href="https://ai.google.dev/gemini-api/terms">Google’s Gemini API terms</a></p>
             <button type="submit" class="button button-dark analyze-button" id="analyze-code" aria-describedby="gemini-disclosure">Analyze code</button>
 

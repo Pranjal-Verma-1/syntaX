@@ -12,6 +12,8 @@ const downloadButton = document.querySelector("#download-java-file");
 const downloadName = document.querySelector("#download-name");
 const downloadNameField = document.querySelector("#download-name-field");
 const fileFeedback = document.querySelector("#editor-file-feedback");
+const answerLanguage = document.querySelector("#answer-language");
+const answerLanguageKey = "syntax-workspace-answer-language";
 const analyze = document.querySelector("#analyze-code");
 const explainSelection = document.querySelector("#explain-selection");
 const selectionDescription = document.querySelector("#selection-description");
@@ -43,6 +45,19 @@ let sourceFile;
 let pendingEdit;
 let appliedSource = null;
 let applyError = "";
+
+try {
+  answerLanguage.value = window.sessionStorage.getItem(answerLanguageKey) === "hinglish" ? "hinglish" : "en";
+} catch {
+  // The default remains available without storage.
+}
+answerLanguage.addEventListener("change", () => {
+  try {
+    window.sessionStorage.setItem(answerLanguageKey, answerLanguage.value);
+  } catch {
+    // The current selection still applies until the page is closed or reloaded.
+  }
+});
 
 const javaExample = buggyLoop.source;
 function exampleFile(example) {
@@ -525,7 +540,8 @@ followUpSend.addEventListener("click", async () => {
   }
 });
 
-async function runAnalysis(submission) {
+async function runAnalysis(input) {
+  const submission = { ...input, language: answerLanguage.value };
   if (analyze.disabled) return;
   if (!submission.code.trim()) {
     editor.setAttribute("aria-invalid", "true");
