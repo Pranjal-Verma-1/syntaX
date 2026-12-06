@@ -3,6 +3,9 @@ import { buggyLoop, javaLoopExamples } from "./java-loop-examples.js";
 
 const form = document.querySelector("#workspace-form");
 const editor = form.elements.code;
+const sourceFilename = document.querySelector("#source-filename");
+const javaFileInput = document.querySelector("#java-file-input");
+const fileFeedback = document.querySelector("#editor-file-feedback");
 const analyze = document.querySelector("#analyze-code");
 const explainSelection = document.querySelector("#explain-selection");
 const selectionDescription = document.querySelector("#selection-description");
@@ -29,9 +32,37 @@ const javaExample = buggyLoop.source;
 const requestedExample = javaLoopExamples.get(new URLSearchParams(window.location.search).get("example"));
 if (requestedExample) {
   editor.value = requestedExample.source;
+  showFilename("Main.java");
   form.elements.action.value = requestedExample.action;
 }
+let loadedSource = editor.value;
+let fileChoice = 0;
 enhanceCodeEditor(editor);
+
+function showFilename(name) {
+  sourceFilename.textContent = name;
+  sourceFilename.title = name;
+  sourceFilename.hidden = !name;
+}
+
+function loadEditorSource(code, name) {
+  const changed = editor.value !== code;
+  if (changed && editor.value !== loadedSource &&
+      !window.confirm(`Replace your edited code with ${name}?`)) return false;
+
+  loadedSource = code;
+  showFilename(name);
+  fileFeedback.textContent = "";
+  if (changed) {
+    editor.value = code;
+    editor.setSelectionRange(0, 0);
+    editor.scrollTop = 0;
+    editor.scrollLeft = 0;
+    editor.dispatchEvent(new Event("input"));
+  }
+  editor.focus();
+  return true;
+}
 
 function describeRange(code, start, end) {
   const first = code.slice(0, start).split("\n").length;
@@ -235,11 +266,45 @@ editor.addEventListener("input", () => {
 });
 form.addEventListener("change", markAnswer);
 document.querySelector("#load-example").addEventListener("click", () => {
-  if (editor.value.trim() && editor.value !== javaExample &&
-      !window.confirm("Replace the code in the editor with the Java example?")) return;
-  editor.value = javaExample;
-  editor.dispatchEvent(new Event("input"));
-  editor.focus();
+  if (loadEditorSource(javaExample, "Main.java")) fileChoice++;
+});
+
+document.querySelector("#open-java-file").addEventListener("click", () => {
+  fileChoice++;
+  javaFileInput.value = "";
+  javaFileInput.click();
+});
+javaFileInput.addEventListener("change", async () => {
+  const file = javaFileInput.files[0];
+  if (!file) return;
+  const choice = ++fileChoice;
+  const limit = editor.maxLength;
+  const tooLong = `This file exceeds the workspace limit of ${limit.toLocaleString("en-US")} characters.`;
+  if (!/\.java$/i.test(file.name)) {
+    fileFeedback.textContent = "Choose a .java file.";
+    return;
+  }
+  // A UTF-8 character takes at most four bytes. Allow space for an optional BOM.
+  if (file.size > limit * 4 + 3) {
+    fileFeedback.textContent = tooLong;
+    return;
+  }
+
+  let code;
+  try {
+    code = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()).replace(/\r\n?/g, "\n");
+    if (code.includes("\0")) throw new Error("Expected plain source text");
+  } catch {
+    if (choice === fileChoice) fileFeedback.textContent = "Couldn’t read this file. Choose a UTF-8 .java file.";
+    return;
+  }
+  if (choice !== fileChoice) return;
+  if (code.length > limit) {
+    fileFeedback.textContent = tooLong;
+    return;
+  }
+
+  loadEditorSource(code, file.name);
 });
 
 form.addEventListener("submit", (event) => {

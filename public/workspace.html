@@ -39,11 +39,16 @@
       <div class="editor-body">
         <div class="editor-code workspace-code">
           <div class="editor-tabbar">
-            <label class="editor-tab" for="source-code">
-              <span class="file-icon" aria-hidden="true">&lt;/&gt;</span> Your code
-            </label>
+            <div class="workspace-source-tab">
+              <label class="editor-tab" for="source-code">
+                <span class="file-icon" aria-hidden="true">&lt;/&gt;</span> Your code
+              </label>
+              <span class="source-filename" id="source-filename" hidden></span>
+            </div>
             <div class="editor-toolbar-actions">
               <button type="button" class="load-example" id="load-example">Load Java example</button>
+              <button type="button" class="load-example" id="open-java-file">Open .java file</button>
+              <input type="file" id="java-file-input" accept=".java" hidden>
               <button type="button" class="load-example" id="explain-selection" aria-describedby="selection-description gemini-disclosure" disabled>Explain selection</button>
               <span id="selection-description" hidden>Select text in the editor.</span>
             </div>
@@ -53,6 +58,7 @@
             <textarea id="source-code" name="code" aria-describedby="code-help" placeholder="Paste your code here…" cols="40" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="12000" wrap="soft" required></textarea>
           </div>
           <p class="editor-statusbar" id="code-help">Your code is submitted as text.</p>
+          <p class="editor-statusbar editor-file-feedback" id="editor-file-feedback" role="status"></p>
           <p class="editor-statusbar editor-fix-feedback" id="editor-fix-feedback" role="status"></p>
         </div>
 
