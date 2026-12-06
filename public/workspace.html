@@ -81,11 +81,16 @@
             <input id="code-search-query" type="text" aria-label="Search code" placeholder="Find in code" spellcheck="false" autocapitalize="off" autocomplete="off">
             <span id="code-search-count" role="status" aria-atomic="true"></span>
             <label class="code-search-option"><input id="code-search-identifier" type="checkbox" autocomplete="off">Whole identifier</label>
+            <label class="code-search-option"><input id="code-search-selection" type="checkbox" autocomplete="off" aria-describedby="code-search-scope-status">Find in selection</label>
             <div class="code-search-actions">
               <button type="button" class="load-example" id="code-search-prev" aria-label="Previous match" disabled>Previous</button>
               <button type="button" class="load-example" id="code-search-next" aria-label="Next match" disabled>Next</button>
               <button type="button" class="load-example" id="code-replace-toggle" aria-expanded="false" aria-controls="code-replace">Replace</button>
               <button type="button" class="load-example" id="code-search-close" aria-label="Close search">Close</button>
+            </div>
+            <div class="code-search-scope">
+              <span id="code-search-scope-status" role="status"></span>
+              <button type="button" class="load-example" id="code-search-review" hidden>Use all matches</button>
             </div>
             <div class="code-replace" id="code-replace" hidden>
               <input id="code-replace-text" type="text" aria-label="Replacement text" placeholder="Replace with" spellcheck="false" autocapitalize="off" autocomplete="off">

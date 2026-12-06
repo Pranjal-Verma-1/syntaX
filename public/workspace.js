@@ -1,5 +1,5 @@
 import { enableCodeSearch } from "./workspace-code-search.js";
-import { enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
+import { describeRange, enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
 import { buggyLoop, fixedMarks, javaExamples, missingSymbolExample, originalMarks } from "./java-examples.js";
 import { consumeWorkspaceHandoff, readWorkspaceDraft, writeWorkspaceDraft } from "./workspace-draft.js";
 import { compilerLineTargets } from "./compiler-line-targets.js";
@@ -258,12 +258,6 @@ document.querySelector("#discard-draft").addEventListener("click", () => {
   syncDraftPrompt();
   editor.focus();
 });
-
-function describeRange(code, start, end) {
-  const first = code.slice(0, start).split("\n").length;
-  const last = code.slice(0, end - 1).split("\n").length;
-  return first === last ? `Line ${first}` : `Lines ${first}–${last}`;
-}
 
 function readSelection() {
   const { value: code, selectionStart: start, selectionEnd: end, selectionDirection: direction } = editor;

@@ -187,6 +187,12 @@ export function revealEditorSelection(editor, start, end, { focus = true } = {})
   scrollEditorRange(editor, start, end, focus);
 }
 
+export function describeRange(code, start, end) {
+  const first = code.slice(0, start).split("\n").length;
+  const last = code.slice(0, Math.max(start, end - 1)).split("\n").length;
+  return first === last ? `Line ${first}` : `Lines ${first}–${last}`;
+}
+
 export function highlightEditorSearchMatch(editor, start, end) {
   if (!globalThis.CSS?.highlights || typeof Highlight !== "function") return;
   const name = "workspace-code-match";

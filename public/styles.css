@@ -858,6 +858,8 @@ h1 > span { color: var(--accent); }
 }
 .code-search-option { display: inline-flex; align-items: center; gap: .35rem; min-height: 2.25rem; font-size: .8rem; cursor: pointer; }
 .code-search-option input { margin: 0; accent-color: var(--accent); }
+.code-search-scope { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .55rem; flex: 1 0 100%; font-size: .8rem; }
+.code-search-scope:has(span:empty) { position: absolute; }
 .code-search-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
 .code-replace { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: .35rem; }
 .code-replace[hidden] { display: none; }

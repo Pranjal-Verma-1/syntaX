@@ -1,10 +1,12 @@
-import { hasJavaIdentifierBoundaries, highlightEditorSearchMatch, isJavaIdentifier, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
+import { describeRange, hasJavaIdentifierBoundaries, highlightEditorSearchMatch, isJavaIdentifier, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
 import { batchReplacementParts, renderReplacePreview } from "./workspace-replace-preview.js";
 
-function searchMatches(source, query, wholeIdentifier) {
+function searchMatches(source, query, wholeIdentifier, scope) {
   const matches = [];
   if (!query || (wholeIdentifier && !isJavaIdentifier(query))) return matches;
-  for (let start = source.indexOf(query); start !== -1; start = source.indexOf(query, start + query.length)) {
+  const end = scope?.end ?? source.length;
+  for (let start = source.indexOf(query, scope?.start ?? 0); start !== -1 && start + query.length <= end;
+    start = source.indexOf(query, start + query.length)) {
     if (!wholeIdentifier || hasJavaIdentifierBoundaries(source, start, start + query.length)) matches.push(start);
   }
   return matches;
@@ -15,6 +17,9 @@ export function enableCodeSearch(editor, readSelection) {
   const bar = document.querySelector("#code-search");
   const query = document.querySelector("#code-search-query");
   const wholeIdentifier = document.querySelector("#code-search-identifier");
+  const inSelection = document.querySelector("#code-search-selection");
+  const scopeStatus = document.querySelector("#code-search-scope-status");
+  const review = document.querySelector("#code-search-review");
   const count = document.querySelector("#code-search-count");
   const prev = document.querySelector("#code-search-prev");
   const next = document.querySelector("#code-search-next");
@@ -32,11 +37,68 @@ export function enableCodeSearch(editor, readSelection) {
   let matchedSource;
   let matchedQuery;
   let matchedWholeIdentifier;
+  let scope;
+  let scopeMessage = "";
+  let needsReview = false;
+  let selectionCandidate;
+  let lastMatchSelection;
+  let observedSource = editor.value;
+  let pendingScopeEdit;
+  const scopeUndo = [];
+  const scopeRedo = [];
+
+  function syncScope() {
+    inSelection.checked = Boolean(scope);
+    review.hidden = !needsReview;
+    const label = scope ? "Selection: " + describeRange(editor.value, scope.start, scope.end).toLowerCase() : scopeMessage;
+    if (scopeStatus.textContent !== label) scopeStatus.textContent = label;
+  }
+
+  function trackSource(inputType) {
+    const source = editor.value;
+    if (source === observedSource) return;
+    const previous = observedSource;
+    observedSource = source;
+    selectionCandidate = undefined;
+    lastMatchSelection = undefined;
+
+    if (pendingScopeEdit?.before === previous && pendingScopeEdit.after === source) {
+      scopeUndo.push(pendingScopeEdit);
+      scopeRedo.length = 0;
+      scope = pendingScopeEdit.scopeAfter;
+      return;
+    }
+
+    const undoing = inputType === "historyUndo";
+    const redoing = inputType === "historyRedo";
+    const history = undoing ? scopeUndo : scopeRedo;
+    const edit = history.at(-1);
+    if ((undoing || redoing) && edit &&
+        previous === (undoing ? edit.after : edit.before) && source === (undoing ? edit.before : edit.after)) {
+      history.pop();
+      (undoing ? scopeRedo : scopeUndo).push(edit);
+      scope = undoing ? edit.scopeBefore : edit.scopeAfter;
+      needsReview = false;
+      scopeMessage = "";
+      return;
+    }
+    if (!undoing && !redoing) scopeRedo.length = 0;
+    if (!scope) return;
+    scope = undefined;
+    needsReview = true;
+    scopeMessage = "Selection cleared because the code changed. Review the full match count before replacing all.";
+  }
+
+  function captureSelection() {
+    const { value: source, selectionStart: start, selectionEnd: end } = editor;
+    if (lastMatchSelection?.source === source && lastMatchSelection.start === start && lastMatchSelection.end === end) return;
+    selectionCandidate = start < end ? { source, start, end } : undefined;
+  }
 
   function syncReplace() {
     const identical = replacement.value === query.value;
     replaceButton.disabled = active < 0 || identical;
-    replaceAllButton.disabled = !query.value || !matches.length || identical;
+    replaceAllButton.disabled = !query.value || !matches.length || identical || needsReview;
     replaceAllButton.textContent = "Replace all (" + matches.length + ")";
     preview.hidden = replaceAllButton.disabled;
   }
@@ -57,6 +119,7 @@ export function enableCodeSearch(editor, readSelection) {
   }
 
   function render() {
+    syncScope();
     prev.disabled = next.disabled = matches.length === 0;
     syncReplace();
     const status = active >= 0 ? (active + 1) + " of " + matches.length
@@ -68,15 +131,16 @@ export function enableCodeSearch(editor, readSelection) {
   }
 
   function findMatches(preferredStart, inserted) {
+    trackSource();
     const source = editor.value;
     const text = query.value;
     matchedSource = source;
     matchedQuery = text;
     matchedWholeIdentifier = wholeIdentifier.checked;
-    matches = searchMatches(source, text, matchedWholeIdentifier);
+    matches = searchMatches(source, text, matchedWholeIdentifier, scope);
     replaceResult.textContent = "";
     active = -1;
-    if (preferredStart !== undefined) {
+    if (preferredStart !== undefined && !needsReview) {
       const outsideInsertion = (start) => !inserted || start >= inserted.end || start + text.length <= inserted.start;
       active = matches.findIndex((start) => start >= preferredStart && outsideInsertion(start));
       if (active < 0) active = matches.findIndex(outsideInsertion);
@@ -91,7 +155,9 @@ export function enableCodeSearch(editor, readSelection) {
       if (focus) editor.focus({ preventScroll: true });
       return;
     }
-    revealEditorSelection(editor, start, start + query.value.length, { focus });
+    const end = start + query.value.length;
+    lastMatchSelection = { source: editor.value, start, end };
+    revealEditorSelection(editor, start, end, { focus });
     readSelection();
   }
 
@@ -103,6 +169,7 @@ export function enableCodeSearch(editor, readSelection) {
     }
 
     const start = editor.selectionStart;
+    captureSelection();
     const selected = editor.value.slice(start, editor.selectionEnd);
     const prefill = selected && !selected.includes("\n");
     if (prefill) query.value = selected;
@@ -155,7 +222,19 @@ export function enableCodeSearch(editor, readSelection) {
       feedback.textContent = "Replacement exceeds the code limit.";
       return false;
     }
-    replaceEditorSelection(editor, start, end, insert);
+    if (scope) {
+      pendingScopeEdit = {
+        before: source,
+        after: updated,
+        scopeBefore: scope,
+        scopeAfter: { start: scope.start, end: scope.end + updated.length - source.length },
+      };
+    }
+    try {
+      replaceEditorSelection(editor, start, end, insert);
+    } finally {
+      pendingScopeEdit = undefined;
+    }
     if (editor.value === updated) return true;
     feedback.textContent = "Couldn’t replace the selected text.";
     return false;
@@ -171,7 +250,7 @@ export function enableCodeSearch(editor, readSelection) {
       return;
     }
 
-    const originalMatches = searchMatches(source, text, matchedWholeIdentifier);
+    const originalMatches = matches;
     const insert = replacement.value;
     if (!originalMatches.length || insert === text) return;
     if (exceedsBatchLimit(source, originalMatches, text, insert)) {
@@ -219,6 +298,27 @@ export function enableCodeSearch(editor, readSelection) {
     findMatches(matches[active] ?? 0);
     selectMatch(false);
   });
+  inSelection.addEventListener("change", () => {
+    trackSource();
+    captureSelection();
+    if (inSelection.checked && selectionCandidate?.source !== editor.value) {
+      scopeMessage = "Select code in the editor before turning on Find in selection.";
+      syncScope();
+      return;
+    }
+    scope = inSelection.checked ? { start: selectionCandidate.start, end: selectionCandidate.end } : undefined;
+    needsReview = false;
+    scopeMessage = "";
+    scopeUndo.length = scopeRedo.length = 0;
+    findMatches(scope?.start ?? 0);
+    selectMatch(false);
+  });
+  review.addEventListener("click", () => {
+    needsReview = false;
+    scopeMessage = "";
+    findMatches(0);
+    query.focus();
+  });
   query.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.isComposing) return;
     event.preventDefault();
@@ -240,8 +340,10 @@ export function enableCodeSearch(editor, readSelection) {
     }
   });
   const refreshMatches = (event) => {
+    trackSource(event.inputType);
     if (!bar.hidden) findMatches(event.inputType === "historyRedo" ? undefined : matches[active] ?? 0);
   };
+  editor.addEventListener("blur", captureSelection);
   editor.addEventListener("input", refreshMatches);
   editor.addEventListener("compositionend", refreshMatches);
   window.addEventListener("pageshow", () => {
