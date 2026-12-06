@@ -58,6 +58,7 @@
               <input type="file" id="java-file-input" accept=".java" hidden>
               <button type="button" class="load-example" id="explain-selection" aria-describedby="selection-description gemini-disclosure" disabled>Explain selection</button>
               <button type="button" class="load-example" id="find-in-code" aria-expanded="false" aria-controls="code-search">Find in code</button>
+              <button type="button" class="load-example" id="view-changes" aria-expanded="false" aria-controls="workspace-changes">View changes</button>
               <span id="selection-description" hidden>Select text in the editor.</span>
             </div>
           </div>
@@ -105,6 +106,11 @@
               </details>
             </div>
           </div>
+          <section class="workspace-changes" id="workspace-changes" aria-labelledby="workspace-changes-title" hidden>
+            <h2 id="workspace-changes-title">Changes since opening</h2>
+            <p id="workspace-changes-empty">No changes since opening</p>
+            <ul id="workspace-changes-list" tabindex="0" aria-label="Changed lines" hidden></ul>
+          </section>
           <div class="workspace-source">
             <div class="workspace-source-preview" aria-hidden="true" hidden><div class="workspace-source-lines"></div></div>
             <textarea id="source-code" name="code" aria-describedby="code-help" placeholder="Paste your code here…" cols="40" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="__WORKSPACE_CODE_LIMIT__" wrap="soft" required></textarea>

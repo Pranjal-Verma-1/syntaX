@@ -7,11 +7,16 @@ const origins = new Set(["import", "paste", "example"]);
 function parseDraft(value, limit) {
   const data = JSON.parse(value);
   if (!data) return null;
-  const { code, name, origin, lineEnding } = data;
+  const { code, name, origin, lineEnding, baseline } = data;
   if (typeof code !== "string" || !code.trim() || code.length > limit || code.includes("\r") ||
       typeof name !== "string" || !/\.java$/i.test(name) || !origins.has(origin) ||
       (lineEnding !== "\n" && lineEnding !== "\r\n")) return null;
-  return { code, name, origin, lineEnding };
+  const draft = { code, name, origin, lineEnding };
+  if (typeof baseline?.code === "string" && baseline.code.length <= limit && !baseline.code.includes("\r") &&
+      (baseline.kind === "open" || baseline.kind === "restore")) {
+    draft.baseline = { code: baseline.code, kind: baseline.kind };
+  }
+  return draft;
 }
 
 export function readWorkspaceDraft(limit = workspaceCodeLimit) {
@@ -35,8 +40,9 @@ export function writeWorkspaceDraft(draft) {
 export function saveWorkspaceHandoff(draft) {
   try {
     const storage = window.sessionStorage;
-    storage.setItem(handoffKey, JSON.stringify(draft));
-    if (writeWorkspaceDraft(draft)) return true;
+    const opening = { ...draft, baseline: { code: draft.code, kind: "open" } };
+    storage.setItem(handoffKey, JSON.stringify(opening));
+    if (writeWorkspaceDraft(opening)) return true;
     storage.removeItem(handoffKey);
     return false;
   } catch {

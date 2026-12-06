@@ -1,4 +1,5 @@
 import { enableCodeSearch } from "./workspace-code-search.js";
+import { changedLines, renderWorkspaceChanges } from "./workspace-changes.js";
 import { describeRange, enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
 import { buggyLoop, fixedMarks, javaExamples, missingSymbolExample, originalMarks } from "./java-examples.js";
 import { consumeWorkspaceHandoff, readWorkspaceDraft, writeWorkspaceDraft } from "./workspace-draft.js";
@@ -8,6 +9,11 @@ import { isAnswerLanguage, readAnswerLanguage, saveAnswerLanguage } from "./answ
 const form = document.querySelector("#workspace-form");
 const editor = form.elements.code;
 const sourceFilename = document.querySelector("#source-filename");
+const viewChanges = document.querySelector("#view-changes");
+const changesPanel = document.querySelector("#workspace-changes");
+const changesTitle = document.querySelector("#workspace-changes-title");
+const changesEmpty = document.querySelector("#workspace-changes-empty");
+const changesList = document.querySelector("#workspace-changes-list");
 const draftPrompt = document.querySelector("#draft-prompt");
 const draftQuestion = document.querySelector("#draft-question");
 const javaFileInput = document.querySelector("#java-file-input");
@@ -83,6 +89,7 @@ if (requestedExample) {
   showSourceFile(pastedHandoff);
 }
 let loadedSource = editor.value;
+let documentBaseline = { code: loadedSource, kind: "open" };
 let fileChoice = 0;
 let savedDraft = readWorkspaceDraft(editor.maxLength);
 let draftAttached = Boolean(pastedHandoff);
@@ -196,6 +203,7 @@ function loadEditorSource(code, file, { restoring = false, action, diagnostic } 
   draftAttached = restoring;
   draftReplacementDeclined = false;
   loadedSource = code;
+  documentBaseline = restoring ? file.baseline ?? { code, kind: "restore" } : { code, kind: "open" };
   showSourceFile(file);
   if (action) form.elements.action.value = action;
   fileFeedback.textContent = "";
@@ -205,6 +213,9 @@ function loadEditorSource(code, file, { restoring = false, action, diagnostic } 
     editor.scrollTop = 0;
     editor.scrollLeft = 0;
     editor.dispatchEvent(new Event("input"));
+  } else {
+    if (restoring) saveEditorDraft();
+    syncChanges();
   }
   syncCompilerError();
   syncDownload();
@@ -224,7 +235,9 @@ function saveEditorDraft() {
   if (!draftAttached && code === loadedSource) return;
 
   const file = sourceFile ?? { name: draftFilename(), origin: "paste", lineEnding: "\n" };
-  const next = code.trim() ? { code, name: file.name, origin: file.origin, lineEnding: file.lineEnding } : null;
+  const next = code.trim() ? {
+    code, name: file.name, origin: file.origin, lineEnding: file.lineEnding, baseline: documentBaseline,
+  } : null;
   if (!draftAttached && savedDraft && !sameDraft(next, savedDraft)) {
     if (draftReplacementDeclined) return;
     if (!window.confirm(`Replace the saved draft ${savedDraft.name} with your current edits?`)) {
@@ -241,7 +254,8 @@ function saveEditorDraft() {
 
 function sameDraft(a, b) {
   return a?.code === b?.code && a?.name === b?.name &&
-    a?.origin === b?.origin && a?.lineEnding === b?.lineEnding;
+    a?.origin === b?.origin && a?.lineEnding === b?.lineEnding &&
+    a?.baseline?.code === b?.baseline?.code && a?.baseline?.kind === b?.baseline?.kind;
 }
 
 document.querySelector("#restore-draft").addEventListener("click", () => {
@@ -289,7 +303,7 @@ editor.addEventListener("keydown", (event) => {
 });
 explainSelection.addEventListener("pointerdown", preserveSelection);
 explainSelection.addEventListener("focus", preserveSelection);
-for (const control of [downloadButton, downloadName]) {
+for (const control of [downloadButton, downloadName, viewChanges]) {
   control.addEventListener("pointerdown", preserveSelection);
   control.addEventListener("focus", preserveSelection);
 }
@@ -309,6 +323,21 @@ window.addEventListener("pageshow", (event) => {
 readSelection();
 syncDownload();
 enableCodeSearch(editor, readSelection);
+
+function syncChanges() {
+  if (changesPanel.hidden) return;
+  const changes = changedLines(documentBaseline.code, editor.value);
+  changesTitle.textContent = documentBaseline.kind === "restore" ? "Changes since restore" : "Changes since opening";
+  changesEmpty.hidden = changes.length > 0;
+  changesList.hidden = !changes.length;
+  renderWorkspaceChanges(changesList, changes);
+}
+
+viewChanges.addEventListener("click", () => {
+  changesPanel.hidden = !changesPanel.hidden;
+  viewChanges.setAttribute("aria-expanded", String(!changesPanel.hidden));
+  syncChanges();
+});
 
 function syncDownload() {
   const hasCode = Boolean(editor.value.trim());
@@ -509,6 +538,7 @@ function renderAnalysisText(container, text, canCopy, isCorrection = false) {
 
 editor.addEventListener("input", () => {
   saveEditorDraft();
+  syncChanges();
   readSelection();
   syncDownload();
   syncCompilerErrorFreshness();
