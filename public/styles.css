@@ -1108,3 +1108,18 @@ h1 > span { color: var(--accent); }
   color: #f4eae3;
   font: .75rem var(--font-mono);
 }
+
+.workspace-draft-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem .8rem;
+  padding: .5rem .6rem;
+  border-bottom: 1px solid var(--chrome-border);
+  background: var(--chrome);
+  color: #f4eae3;
+  font-size: .78rem;
+}
+.workspace-draft-prompt[hidden] { display: none; }
+.workspace-draft-prompt > span { min-width: 0; overflow-wrap: anywhere; }

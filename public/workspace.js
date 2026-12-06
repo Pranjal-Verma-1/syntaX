@@ -1,9 +1,12 @@
 import { enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
 import { buggyLoop, javaLoopExamples } from "./java-loop-examples.js";
+import { readWorkspaceDraft, writeWorkspaceDraft } from "./workspace-draft.js";
 
 const form = document.querySelector("#workspace-form");
 const editor = form.elements.code;
 const sourceFilename = document.querySelector("#source-filename");
+const draftPrompt = document.querySelector("#draft-prompt");
+const draftQuestion = document.querySelector("#draft-question");
 const javaFileInput = document.querySelector("#java-file-input");
 const downloadButton = document.querySelector("#download-java-file");
 const downloadName = document.querySelector("#download-name");
@@ -34,30 +37,40 @@ let appliedSource = null;
 let applyError = "";
 
 const javaExample = buggyLoop.source;
+const exampleFile = { name: "Main.java", origin: "example", lineEnding: "\n" };
 const requestedExample = javaLoopExamples.get(new URLSearchParams(window.location.search).get("example"));
 if (requestedExample) {
   editor.value = requestedExample.source;
-  showFilename("Main.java");
+  showSourceFile(exampleFile);
   form.elements.action.value = requestedExample.action;
 }
 let loadedSource = editor.value;
 let fileChoice = 0;
+let savedDraft = readWorkspaceDraft(editor.maxLength);
+let draftAttached = false;
+let draftReplacementDeclined = false;
 enhanceCodeEditor(editor);
+syncDraftPrompt();
 
-function showFilename(name, lineEnding = "\n") {
-  sourceFile = { name, lineEnding };
+function showSourceFile(file) {
+  const { origin, lineEnding } = file;
+  const name = origin === "paste" ? "" : file.name;
+  sourceFile = name ? { name, origin, lineEnding } : undefined;
   sourceFilename.textContent = name;
   sourceFilename.title = name;
   sourceFilename.hidden = !name;
+  if (!sourceFile) downloadName.value = file.name;
 }
 
-function loadEditorSource(code, name, lineEnding) {
+function loadEditorSource(code, file, restoring = false) {
   const changed = editor.value !== code;
   if (changed && editor.value !== loadedSource &&
-      !window.confirm(`Replace your edited code with ${name}?`)) return false;
+      !window.confirm(`Replace your edited code with ${file.name}?`)) return false;
 
+  draftAttached = restoring;
+  draftReplacementDeclined = false;
   loadedSource = code;
-  showFilename(name, lineEnding);
+  showSourceFile(file);
   fileFeedback.textContent = "";
   if (changed) {
     editor.value = code;
@@ -67,9 +80,55 @@ function loadEditorSource(code, name, lineEnding) {
     editor.dispatchEvent(new Event("input"));
   }
   syncDownload();
+  syncDraftPrompt();
   editor.focus();
   return true;
 }
+
+function syncDraftPrompt() {
+  draftPrompt.hidden = !savedDraft || draftAttached || Boolean(requestedExample);
+  draftQuestion.textContent = savedDraft ? `Restore ${savedDraft.name}?` : "";
+}
+
+function saveEditorDraft() {
+  const code = editor.value;
+  if (!draftAttached && code === loadedSource) return;
+
+  const file = sourceFile ?? { name: draftFilename(), origin: "paste", lineEnding: "\n" };
+  const next = code.trim() ? { code, name: file.name, origin: file.origin, lineEnding: file.lineEnding } : null;
+  if (!draftAttached && savedDraft && !sameDraft(next, savedDraft)) {
+    if (draftReplacementDeclined) return;
+    if (!window.confirm(`Replace the saved draft ${savedDraft.name} with your current edits?`)) {
+      draftReplacementDeclined = true;
+      fileFeedback.textContent = "Your previous draft is kept. These edits aren’t saved.";
+      return;
+    }
+  }
+
+  draftAttached = true;
+  if (writeWorkspaceDraft(next)) savedDraft = next;
+  syncDraftPrompt();
+}
+
+function sameDraft(a, b) {
+  return a?.code === b?.code && a?.name === b?.name &&
+    a?.origin === b?.origin && a?.lineEnding === b?.lineEnding;
+}
+
+document.querySelector("#restore-draft").addEventListener("click", () => {
+  if (savedDraft && loadEditorSource(savedDraft.code, savedDraft, true)) fileChoice++;
+});
+
+document.querySelector("#discard-draft").addEventListener("click", () => {
+  if (!writeWorkspaceDraft(null)) {
+    fileFeedback.textContent = "Couldn’t discard the saved draft in this browser.";
+    return;
+  }
+  savedDraft = null;
+  draftReplacementDeclined = false;
+  syncDraftPrompt();
+  editor.focus();
+});
 
 function describeRange(code, start, end) {
   const first = code.slice(0, start).split("\n").length;
@@ -111,7 +170,16 @@ for (const control of [downloadButton, downloadName]) {
   control.addEventListener("pointerdown", preserveSelection);
   control.addEventListener("focus", preserveSelection);
 }
-window.addEventListener("pageshow", () => {
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    const current = readWorkspaceDraft(editor.maxLength);
+    if (!sameDraft(current, savedDraft)) {
+      savedDraft = current;
+      draftAttached = false;
+      draftReplacementDeclined = false;
+      syncDraftPrompt();
+    }
+  }
   readSelection();
   syncDownload();
 });
@@ -145,6 +213,9 @@ downloadButton.addEventListener("click", () => {
   window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 });
 
+downloadName.addEventListener("input", () => {
+  if (draftAttached && !sourceFile) saveEditorDraft();
+});
 downloadName.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.isComposing) {
     event.preventDefault();
@@ -307,6 +378,7 @@ function renderAnalysisText(container, text, canCopy, isCorrection = false) {
 }
 
 editor.addEventListener("input", () => {
+  saveEditorDraft();
   readSelection();
   syncDownload();
   if (editor.hasAttribute("aria-invalid")) {
@@ -317,7 +389,7 @@ editor.addEventListener("input", () => {
 });
 form.addEventListener("change", markAnswer);
 document.querySelector("#load-example").addEventListener("click", () => {
-  if (loadEditorSource(javaExample, "Main.java")) fileChoice++;
+  if (loadEditorSource(javaExample, exampleFile)) fileChoice++;
 });
 
 document.querySelector("#open-java-file").addEventListener("click", () => {
@@ -358,7 +430,7 @@ javaFileInput.addEventListener("change", async () => {
     return;
   }
 
-  loadEditorSource(code, file.name, lineEnding);
+  loadEditorSource(code, { name: file.name, origin: "import", lineEnding });
 });
 
 form.addEventListener("submit", (event) => {

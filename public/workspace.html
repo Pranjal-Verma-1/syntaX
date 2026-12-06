@@ -60,6 +60,13 @@
               <span id="selection-description" hidden>Select text in the editor.</span>
             </div>
           </div>
+          <div class="workspace-draft-prompt" id="draft-prompt" aria-labelledby="draft-question" role="group" hidden>
+            <span id="draft-question"></span>
+            <div class="workspace-file-actions">
+              <button type="button" class="load-example" id="restore-draft">Restore</button>
+              <button type="button" class="load-example" id="discard-draft">Discard</button>
+            </div>
+          </div>
           <div class="workspace-source">
             <div class="workspace-source-preview" aria-hidden="true" hidden><div class="workspace-source-lines"></div></div>
             <textarea id="source-code" name="code" aria-describedby="code-help" placeholder="Paste your code here…" cols="40" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="12000" wrap="soft" required></textarea>
