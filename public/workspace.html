@@ -79,7 +79,10 @@
               <p id="analysis-placeholder">Your analysis will appear here.</p>
               <div id="analysis-answer" hidden>
                 <p class="chip chip-accent stale-label" id="analysis-stale" hidden></p>
-                <p class="chip chip-accent selection-label" id="analysis-selection" hidden></p>
+                <span class="selection-label" id="analysis-selection" hidden>
+                  <button type="button" class="chip chip-accent" id="return-selection" hidden></button>
+                  <span id="stale-selection-range" hidden></span>
+                </span>
                 <h2 id="analysis-summary"></h2>
                 <div class="analysis-explanation" id="analysis-explanation"></div>
                 <div id="analysis-fix" hidden>

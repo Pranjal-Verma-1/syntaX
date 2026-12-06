@@ -88,6 +88,68 @@ export function enhanceCodeEditor(editor) {
   }
 }
 
+function characterRect(lines, source, offset) {
+  const preceding = source.slice(0, offset).split("\n");
+  const row = lines.children[preceding.length - 1];
+  if (!row) return null;
+  let column = preceding.at(-1).length;
+  const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (column < node.length) {
+      const range = document.createRange();
+      range.setStart(node, column);
+      range.setEnd(node, column + 1);
+      return range.getBoundingClientRect();
+    }
+    column -= node.length;
+  }
+
+  // An empty line or its ending newline has no glyph to measure.
+  const range = document.createRange();
+  range.selectNodeContents(row);
+  range.collapse(false);
+  const rect = range.getBoundingClientRect();
+  return rect.height ? rect : row.getBoundingClientRect();
+}
+
+function scrollEditorRange(editor, start, end) {
+  const lines = editor.parentElement.querySelector(".workspace-source-lines");
+  const first = characterRect(lines, editor.value, start);
+  const last = characterRect(lines, editor.value, end > start ? end - 1 : end);
+  if (!first?.height || !last?.height) {
+    editor.scrollIntoView({ block: "nearest" });
+    return;
+  }
+
+  const origin = lines.getBoundingClientRect().top;
+  const top = first.top - origin;
+  const bottom = last.bottom - origin;
+  const inset = parseFloat(getComputedStyle(editor).paddingTop);
+  const height = editor.clientHeight - 2 * inset;
+  if (bottom - top > height || top < editor.scrollTop + inset) {
+    editor.scrollTop = top - inset;
+  } else if (bottom > editor.scrollTop + editor.clientHeight - inset) {
+    editor.scrollTop = bottom - editor.clientHeight + inset;
+  }
+
+  const editorTop = editor.getBoundingClientRect().top;
+  const visibleTop = editorTop + top - editor.scrollTop;
+  const visibleBottom = editorTop + Math.min(bottom, top + height) - editor.scrollTop;
+  const viewport = window.visualViewport;
+  const viewportTop = viewport?.offsetTop ?? 0;
+  const viewportHeight = viewport?.height ?? window.innerHeight;
+  if (visibleTop < viewportTop + inset || visibleBottom > viewportTop + viewportHeight - inset) {
+    const margin = Math.max(inset, (viewportHeight - (visibleBottom - visibleTop)) / 2);
+    window.scrollBy({ top: visibleTop - viewportTop - margin, behavior: "instant" });
+  }
+}
+
+export function revealEditorSelection(editor, start, end) {
+  editor.focus({ preventScroll: true });
+  editor.setSelectionRange(start, end);
+  scrollEditorRange(editor, start, end);
+}
+
 export function replaceEditorSelection(editor, start, end, replacement) {
   const { selectionStart, selectionEnd, selectionDirection } = editor;
   const source = editor.value;
@@ -100,16 +162,6 @@ export function replaceEditorSelection(editor, start, end, replacement) {
     return;
   }
 
-  const rowNumber = editor.value.slice(0, start + replacement.length).split("\n").length - 1;
-  const row = editor.parentElement.querySelectorAll(".workspace-source-line")[rowNumber];
-  if (row) {
-    const inset = parseFloat(getComputedStyle(editor).paddingTop);
-    const top = row.offsetTop;
-    const bottom = top + row.offsetHeight;
-    if (top < editor.scrollTop + inset) editor.scrollTop = top - inset;
-    else if (bottom > editor.scrollTop + editor.clientHeight - inset) {
-      editor.scrollTop = bottom - editor.clientHeight + inset;
-    }
-  }
-  editor.scrollIntoView({ block: "nearest" });
+  const cursor = start + replacement.length;
+  scrollEditorRange(editor, cursor, cursor);
 }

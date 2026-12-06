@@ -826,7 +826,7 @@ h1 > span { color: var(--accent); }
 .workspace-source .syntax-number { color: #e8b3e8; }
 @media (forced-colors: active) {
   .workspace-source.has-highlight textarea { color: CanvasText; caret-color: CanvasText; background: Canvas; }
-  .workspace-source-preview { display: none; }
+  .workspace-source-preview { visibility: hidden; }
 }
 .workspace-code textarea::placeholder { color: var(--code-dim); }
 .workspace-code textarea:focus-visible { outline-offset: -2px; }
@@ -1049,4 +1049,14 @@ h1 > span { color: var(--accent); }
   cursor: default;
   background: var(--chrome);
 }
-.analysis-result .selection-label[hidden] { display: none; }
+.analysis-result .selection-label[hidden],
+.analysis-result #return-selection[hidden] { display: none; }
+.selection-label { color: var(--muted); font-size: .78rem; }
+.selection-label button {
+  min-height: 2rem;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  font-family: inherit;
+}
+.selection-label button:hover { border-color: var(--accent-ink); }
+.selection-label button:focus-visible { outline-offset: 2px; }

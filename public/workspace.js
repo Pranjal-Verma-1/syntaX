@@ -1,4 +1,4 @@
-import { enhanceCodeEditor, replaceEditorSelection } from "./workspace-code-editor.js";
+import { enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
 import { buggyLoop, javaLoopExamples } from "./java-loop-examples.js";
 
 const form = document.querySelector("#workspace-form");
@@ -7,6 +7,8 @@ const analyze = document.querySelector("#analyze-code");
 const explainSelection = document.querySelector("#explain-selection");
 const selectionDescription = document.querySelector("#selection-description");
 const selectionLabel = document.querySelector("#analysis-selection");
+const returnSelection = document.querySelector("#return-selection");
+const staleSelectionRange = document.querySelector("#stale-selection-range");
 const status = document.querySelector("#analysis-status");
 const answer = document.querySelector("#analysis-answer");
 const stale = document.querySelector("#analysis-stale");
@@ -114,6 +116,30 @@ applyButton.addEventListener("click", () => {
   markAnswer();
 });
 
+function updateSelectionLabel(changedCode) {
+  const { code, selection } = lastAnalysis;
+  selectionLabel.hidden = !selection;
+  if (!selection) return;
+
+  const label = describeRange(code, selection.start, selection.end);
+  returnSelection.textContent = label;
+  returnSelection.setAttribute("aria-label", `Return to selected code, ${label.toLowerCase().replace("–", " to ")}`);
+  returnSelection.hidden = changedCode;
+  staleSelectionRange.textContent = label;
+  staleSelectionRange.hidden = !changedCode;
+}
+
+returnSelection.addEventListener("click", () => {
+  if (!lastAnalysis?.selection || lastAnalysis.code !== editor.value) {
+    markAnswer();
+    return;
+  }
+
+  const { start, end } = lastAnalysis.selection;
+  revealEditorSelection(editor, start, end);
+  readSelection();
+});
+
 function markAnswer() {
   if (!lastAnalysis) return;
   const changedCode = lastAnalysis.code !== editor.value;
@@ -121,6 +147,7 @@ function markAnswer() {
   stale.hidden = !changedCode && !changedAction;
   stale.textContent = changedCode ? "Answer for an earlier snippet" : "Answer for the previous action";
   updateApplyPreview(changedCode, changedAction);
+  updateSelectionLabel(changedCode);
 }
 
 function setStatus(message, error = false) {
@@ -260,10 +287,6 @@ async function runAnalysis(submission) {
     }
 
     lastAnalysis = submission;
-    selectionLabel.hidden = !submission.selection;
-    selectionLabel.textContent = submission.selection
-      ? `Selection · ${describeRange(submission.code, submission.selection.start, submission.selection.end)}`
-      : "";
     document.querySelector("#analysis-summary").textContent = result.summary;
     const canCopy = submission.action === "suggest-fix";
     pendingEdit = canCopy && uniqueEditStart(result.edit, submission.code) >= 0 ? result.edit : null;
