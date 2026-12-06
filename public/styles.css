@@ -531,6 +531,8 @@ h1 > span { color: var(--accent); }
   font-size: .92rem;
 }
 
+.faq-row p a { color: var(--on-dark); text-decoration: underline; text-underline-offset: .2em; }
+
 .site-footer {
   margin-top: var(--section-gap);
   border-top: 1px solid var(--border-dark);
