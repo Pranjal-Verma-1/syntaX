@@ -47,7 +47,14 @@
             </div>
             <div class="editor-toolbar-actions">
               <button type="button" class="load-example" id="load-example">Load Java example</button>
-              <button type="button" class="load-example" id="open-java-file">Open .java file</button>
+              <div class="workspace-download-name" id="download-name-field" hidden>
+                <label for="download-name">Download filename</label>
+                <input id="download-name" type="text" value="Main.java" maxlength="128" spellcheck="false" autocomplete="off">
+              </div>
+              <div class="workspace-file-actions">
+                <button type="button" class="load-example" id="open-java-file">Open .java file</button>
+                <button type="button" class="load-example" id="download-java-file" disabled>Download .java</button>
+              </div>
               <input type="file" id="java-file-input" accept=".java" hidden>
               <button type="button" class="load-example" id="explain-selection" aria-describedby="selection-description gemini-disclosure" disabled>Explain selection</button>
               <span id="selection-description" hidden>Select text in the editor.</span>

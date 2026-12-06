@@ -5,6 +5,9 @@ const form = document.querySelector("#workspace-form");
 const editor = form.elements.code;
 const sourceFilename = document.querySelector("#source-filename");
 const javaFileInput = document.querySelector("#java-file-input");
+const downloadButton = document.querySelector("#download-java-file");
+const downloadName = document.querySelector("#download-name");
+const downloadNameField = document.querySelector("#download-name-field");
 const fileFeedback = document.querySelector("#editor-file-feedback");
 const analyze = document.querySelector("#analyze-code");
 const explainSelection = document.querySelector("#explain-selection");
@@ -24,6 +27,8 @@ const editorFeedback = document.querySelector("#editor-fix-feedback");
 const changedMessage = "Code changed. Analyze again to apply this fix.";
 let lastAnalysis;
 let selectedRange;
+let editorRange;
+let sourceFile;
 let pendingEdit;
 let appliedSource = null;
 let applyError = "";
@@ -39,19 +44,20 @@ let loadedSource = editor.value;
 let fileChoice = 0;
 enhanceCodeEditor(editor);
 
-function showFilename(name) {
+function showFilename(name, lineEnding = "\n") {
+  sourceFile = { name, lineEnding };
   sourceFilename.textContent = name;
   sourceFilename.title = name;
   sourceFilename.hidden = !name;
 }
 
-function loadEditorSource(code, name) {
+function loadEditorSource(code, name, lineEnding) {
   const changed = editor.value !== code;
   if (changed && editor.value !== loadedSource &&
       !window.confirm(`Replace your edited code with ${name}?`)) return false;
 
   loadedSource = code;
-  showFilename(name);
+  showFilename(name, lineEnding);
   fileFeedback.textContent = "";
   if (changed) {
     editor.value = code;
@@ -60,6 +66,7 @@ function loadEditorSource(code, name) {
     editor.scrollLeft = 0;
     editor.dispatchEvent(new Event("input"));
   }
+  syncDownload();
   editor.focus();
   return true;
 }
@@ -72,7 +79,8 @@ function describeRange(code, start, end) {
 
 function readSelection() {
   const { value: code, selectionStart: start, selectionEnd: end, selectionDirection: direction } = editor;
-  selectedRange = code.slice(start, end).trim() ? { code, start, end, direction } : null;
+  editorRange = { code, start, end, direction };
+  selectedRange = code.slice(start, end).trim() ? editorRange : null;
   explainSelection.disabled = !selectedRange;
   selectionDescription.textContent = selectedRange
     ? `${describeRange(code, start, end)} selected.`
@@ -84,8 +92,8 @@ function readFocusedSelection() {
 }
 
 function preserveSelection() {
-  if (!selectedRange || selectedRange.code !== editor.value) return;
-  const { start, end, direction } = selectedRange;
+  if (!editorRange || editorRange.code !== editor.value) return;
+  const { start, end, direction } = editorRange;
   if (editor.selectionStart !== start || editor.selectionEnd !== end || editor.selectionDirection !== direction) {
     editor.setSelectionRange(start, end, direction);
   }
@@ -99,8 +107,50 @@ editor.addEventListener("keydown", (event) => {
 });
 explainSelection.addEventListener("pointerdown", preserveSelection);
 explainSelection.addEventListener("focus", preserveSelection);
-window.addEventListener("pageshow", readSelection);
+for (const control of [downloadButton, downloadName]) {
+  control.addEventListener("pointerdown", preserveSelection);
+  control.addEventListener("focus", preserveSelection);
+}
+window.addEventListener("pageshow", () => {
+  readSelection();
+  syncDownload();
+});
 readSelection();
+syncDownload();
+
+function syncDownload() {
+  const hasCode = Boolean(editor.value.trim());
+  downloadButton.disabled = !hasCode;
+  downloadNameField.hidden = !hasCode || Boolean(sourceFile);
+}
+
+function draftFilename() {
+  const name = downloadName.value.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_") || "Main.java";
+  return /\.java$/i.test(name) ? name : `${name}.java`;
+}
+
+downloadButton.addEventListener("click", () => {
+  const code = editor.value;
+  if (!code.trim()) return;
+  preserveSelection();
+
+  const exported = sourceFile?.lineEnding === "\r\n" ? code.replaceAll("\n", "\r\n") : code;
+  const url = URL.createObjectURL(new Blob([exported], { type: "text/x-java-source;charset=utf-8" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = sourceFile?.name ?? draftFilename();
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+});
+
+downloadName.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.isComposing) {
+    event.preventDefault();
+    downloadButton.click();
+  }
+});
 
 function uniqueEditStart(edit, source) {
   const { original, replacement } = edit ?? {};
@@ -258,6 +308,7 @@ function renderAnalysisText(container, text, canCopy, isCorrection = false) {
 
 editor.addEventListener("input", () => {
   readSelection();
+  syncDownload();
   if (editor.hasAttribute("aria-invalid")) {
     editor.removeAttribute("aria-invalid");
     setStatus("");
@@ -291,8 +342,11 @@ javaFileInput.addEventListener("change", async () => {
   }
 
   let code;
+  let lineEnding;
   try {
-    code = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer()).replace(/\r\n?/g, "\n");
+    const source = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+    lineEnding = source.match(/\r\n|[\r\n]/)?.[0] === "\r\n" ? "\r\n" : "\n";
+    code = source.replace(/\r\n?/g, "\n");
     if (code.includes("\0")) throw new Error("Expected plain source text");
   } catch {
     if (choice === fileChoice) fileFeedback.textContent = "Couldn’t read this file. Choose a UTF-8 .java file.";
@@ -304,7 +358,7 @@ javaFileInput.addEventListener("change", async () => {
     return;
   }
 
-  loadEditorSource(code, file.name);
+  loadEditorSource(code, file.name, lineEnding);
 });
 
 form.addEventListener("submit", (event) => {

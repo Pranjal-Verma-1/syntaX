@@ -1083,3 +1083,28 @@ h1 > span { color: var(--accent); }
   color: #ffa18d;
   overflow-wrap: anywhere;
 }
+
+.workspace-file-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+.workspace-download-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .5rem;
+  color: var(--code-dim);
+  font-size: .75rem;
+}
+.workspace-download-name[hidden] { display: none; }
+.workspace-download-name input {
+  width: min(8rem, 100%);
+  min-height: 2rem;
+  padding: .3rem .6rem;
+  border: 1px solid var(--chrome-border);
+  border-radius: .45rem;
+  background: var(--code-bg);
+  color: #f4eae3;
+  font: .75rem var(--font-mono);
+}
