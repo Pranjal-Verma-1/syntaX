@@ -1249,3 +1249,22 @@ h1 > span { color: var(--accent); }
 .closing-draft-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .closing-keep { border-color: var(--chrome-border); color: var(--on-dark); }
 .closing-keep:hover { background: var(--row); }
+
+.greeting-output pre { min-block-size: 2lh; }
+.note-content .greeting-variable {
+  min-block-size: 1lh;
+  margin: .6rem 0 .45rem;
+}
+.greeting-step {
+  min-inline-size: 8.4rem;
+  cursor: pointer;
+  font-family: inherit;
+}
+.greeting-announcement {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

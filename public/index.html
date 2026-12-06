@@ -44,15 +44,7 @@
         <div class="editor-body">
           <div class="editor-code">
             <div class="editor-tabbar"><span class="editor-tab"><span class="file-icon" aria-hidden="true">J</span> Main.java</span></div>
-            <pre tabindex="0" aria-label="Main.java example"><code><span class="code-line"><span class="syntax-keyword">public class</span> <span class="syntax-type">Main</span> {</span>
-<span class="code-line">  <span class="syntax-keyword">public static void</span> <span class="syntax-function">main</span>(<span class="syntax-type">String</span>[] args) {</span>
-<span class="code-line">    <span class="syntax-type">String</span>[] names = {<span class="syntax-string">"Ada"</span>, <span class="syntax-string">"Linus"</span>};</span>
-<span class="code-line"> </span>
-<span class="code-line code-line-active">    <span class="syntax-keyword">for</span> (<span class="syntax-type">String</span> name : names) {</span>
-<span class="code-line code-line-active">      System.out.<span class="syntax-function">println</span>(<span class="syntax-string">"Hello, "</span> + name);</span>
-<span class="code-line code-line-active">    }</span>
-<span class="code-line">  }</span>
-<span class="code-line">}</span></code></pre>
+            <pre tabindex="0" aria-label="Main.java example"><code><!--JAVA_GREETING_SOURCE--></code></pre>
             <div class="editor-statusbar"><span>Java</span><span>UTF-8</span></div>
           </div>
           <aside class="editor-note" aria-labelledby="explanation-title">
@@ -61,7 +53,13 @@
               <span class="chip chip-accent"><span aria-hidden="true">✦</span> Explanation</span>
               <h2 id="explanation-title">What does this loop do?</h2>
               <p>The <code>for</code> loop visits each name in the array. On each pass, <code>name</code> holds the current value and <code>println</code> prints a greeting.</p>
-              <div class="sample-output"><span>Output</span><pre>Hello, Ada<br>Hello, Linus</pre></div>
+              <div class="sample-output greeting-output">
+                <span>Output</span>
+                <pre id="greeting-output"></pre>
+              </div>
+              <p class="greeting-variable"><code id="greeting-name"></code></p>
+              <button class="button button-dark greeting-step" type="button" id="greeting-step">Trace greeting</button>
+              <span class="greeting-announcement" id="greeting-announcement" role="status" aria-atomic="true"></span>
             </div>
           </aside>
         </div>
@@ -224,6 +222,7 @@
     </div>
     <div class="footer-crop" aria-hidden="true"><img src="assets/mascot-neutral.png" width="440" height="440" alt=""></div>
   </footer>
+  <script src="greeting-demo.js" type="module"></script>
   <script src="java-example.js" type="module"></script>
   <script src="marks-example.js" type="module"></script>
   <script src="closing-cta.js" type="module"></script>

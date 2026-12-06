@@ -3,7 +3,7 @@ import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { originalMarks } from "../public/java-examples.js";
 import { workspaceCodeLimit } from "../public/workspace-draft.js";
-import { highlightedJavaLoop, highlightedMarks, highlightedFixedMarks } from "./java-highlight.mjs";
+import { highlightedGreeting, highlightedJavaLoop, highlightedMarks, highlightedFixedMarks } from "./java-highlight.mjs";
 
 const root = new URL("../", import.meta.url);
 const types = {
@@ -29,6 +29,7 @@ for (const name of (await readdir(publicDir, { recursive: true, withFileTypes: t
     : { mime, base64: bytes.toString("base64") };
 }
 assets["/index.html"].text = assets["/index.html"].text
+  .replace("<!--JAVA_GREETING_SOURCE-->", highlightedGreeting)
   .replace("<!--JAVA_LOOP_SOURCE-->", highlightedJavaLoop)
   .replace("<!--MARKS_SOURCE-->", highlightedMarks)
   .replace("<!--MARKS_FIXED_SOURCE-->", highlightedFixedMarks)

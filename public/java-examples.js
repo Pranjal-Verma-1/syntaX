@@ -1,3 +1,20 @@
+const greetingNames = ["Ada", "Linus"];
+const greetingPrefix = "Hello, ";
+
+export const greetingExample = {
+  names: greetingNames,
+  prefix: greetingPrefix,
+  source: `public class Main {
+  public static void main(String[] args) {
+    String[] names = {${greetingNames.map((name) => JSON.stringify(name)).join(", ")}};
+
+    for (String name : names) {
+      System.out.println(${JSON.stringify(greetingPrefix)} + name);
+    }
+  }
+}`,
+};
+
 function loopExample(id, operator, action) {
   return {
     id,
