@@ -88,7 +88,11 @@
             </div>
             <div class="code-replace" id="code-replace" hidden>
               <input id="code-replace-text" type="text" aria-label="Replacement text" placeholder="Replace with" spellcheck="false" autocapitalize="off" autocomplete="off">
-              <button type="button" class="load-example" id="code-replace-match" disabled>Replace this match</button>
+              <div class="code-search-actions">
+                <button type="button" class="load-example" id="code-replace-match" disabled>Replace this match</button>
+                <button type="button" class="load-example" id="code-replace-all" disabled>Replace all (0)</button>
+              </div>
+              <span class="code-replace-result" id="code-replace-result" role="status" aria-atomic="true"></span>
             </div>
           </div>
           <div class="workspace-source">

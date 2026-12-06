@@ -1,5 +1,14 @@
 import { highlightEditorSearchMatch, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
 
+function literalMatches(source, query) {
+  const matches = [];
+  if (!query) return matches;
+  for (let start = source.indexOf(query); start !== -1; start = source.indexOf(query, start + query.length)) {
+    matches.push(start);
+  }
+  return matches;
+}
+
 export function enableCodeSearch(editor, readSelection) {
   const toolbar = document.querySelector("#find-in-code");
   const bar = document.querySelector("#code-search");
@@ -12,13 +21,18 @@ export function enableCodeSearch(editor, readSelection) {
   const replaceRow = document.querySelector("#code-replace");
   const replacement = document.querySelector("#code-replace-text");
   const replaceButton = document.querySelector("#code-replace-match");
+  const replaceAllButton = document.querySelector("#code-replace-all");
+  const replaceResult = document.querySelector("#code-replace-result");
   let matches = [];
   let active = -1;
   let matchedSource;
   let matchedQuery;
 
   function syncReplace() {
-    replaceButton.disabled = active < 0 || replacement.value === query.value;
+    const identical = replacement.value === query.value;
+    replaceButton.disabled = active < 0 || identical;
+    replaceAllButton.disabled = !query.value || !matches.length || identical;
+    replaceAllButton.textContent = "Replace all (" + matches.length + ")";
   }
 
   function render() {
@@ -37,13 +51,8 @@ export function enableCodeSearch(editor, readSelection) {
     const text = query.value;
     matchedSource = source;
     matchedQuery = text;
-    matches = [];
-    if (text) {
-      for (let start = source.indexOf(text); start !== -1;
-        start = source.indexOf(text, start + text.length)) {
-        matches.push(start);
-      }
-    }
+    matches = literalMatches(source, text);
+    replaceResult.textContent = "";
     active = -1;
     if (preferredStart !== undefined) {
       const outsideInsertion = (start) => !inserted || start >= inserted.end || start + text.length <= inserted.start;
@@ -109,21 +118,55 @@ export function enableCodeSearch(editor, readSelection) {
       if (matches.length) count.textContent = "Code changed. Choose a match again.";
       return;
     }
-    const updated = source.slice(0, start) + insert + source.slice(end);
-    if (editor.maxLength >= 0 && updated.length > editor.maxLength) {
-      count.textContent = "Replacement exceeds the code limit.";
-      return;
-    }
-
-    replaceEditorSelection(editor, start, end, insert);
-    if (editor.value !== updated) {
-      count.textContent = "Couldn’t replace this match.";
-      return;
-    }
+    if (!applyReplacement(source, start, end, insert, count)) return;
 
     const insertedEnd = start + insert.length;
     findMatches(insertedEnd, insert ? { start, end: insertedEnd } : undefined);
     selectMatch(false);
+  }
+
+  function applyReplacement(source, start, end, insert, feedback) {
+    const updated = source.slice(0, start) + insert + source.slice(end);
+    if (editor.maxLength >= 0 && updated.length > editor.maxLength) {
+      feedback.textContent = "Replacement exceeds the code limit.";
+      return false;
+    }
+    replaceEditorSelection(editor, start, end, insert);
+    if (editor.value === updated) return true;
+    feedback.textContent = "Couldn’t replace the selected text.";
+    return false;
+  }
+
+  function replaceAll() {
+    if (replaceAllButton.disabled) return;
+    const source = editor.value;
+    const text = query.value;
+    if (source !== matchedSource || text !== matchedQuery) {
+      findMatches(0);
+      replaceResult.textContent = "Code or query changed. Review the match count and try again.";
+      return;
+    }
+
+    const originalMatches = literalMatches(source, text);
+    const insert = replacement.value;
+    if (!originalMatches.length || insert === text) return;
+    const updatedLength = source.length + originalMatches.length * (insert.length - text.length);
+    if (editor.maxLength >= 0 && updatedLength > editor.maxLength) {
+      replaceResult.textContent = "Replacement exceeds the code limit.";
+      return;
+    }
+    const start = originalMatches[0];
+    const parts = [];
+    let end = start;
+    for (const match of originalMatches) {
+      parts.push(source.slice(end, match), insert);
+      end = match + text.length;
+    }
+    if (!applyReplacement(source, start, end, parts.join(""), replaceResult)) return;
+
+    findMatches();
+    const total = originalMatches.length;
+    replaceResult.textContent = "Replaced " + total + (total === 1 ? " match." : " matches.");
   }
 
   toolbar.addEventListener("click", openSearch);
@@ -136,6 +179,7 @@ export function enableCodeSearch(editor, readSelection) {
     if (!replaceRow.hidden) replacement.focus();
   });
   replaceButton.addEventListener("click", replaceMatch);
+  replaceAllButton.addEventListener("click", replaceAll);
   replacement.addEventListener("input", syncReplace);
   replacement.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || event.isComposing) return;
@@ -166,8 +210,8 @@ export function enableCodeSearch(editor, readSelection) {
       closeSearch();
     }
   });
-  const refreshMatches = () => {
-    if (!bar.hidden) findMatches(matches[active] ?? 0);
+  const refreshMatches = (event) => {
+    if (!bar.hidden) findMatches(event.inputType === "historyRedo" ? undefined : matches[active] ?? 0);
   };
   editor.addEventListener("input", refreshMatches);
   editor.addEventListener("compositionend", refreshMatches);
