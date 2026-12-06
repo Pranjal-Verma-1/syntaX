@@ -1,6 +1,7 @@
 import { enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
 import { buggyLoop, fixedMarks, javaExamples, originalMarks } from "./java-examples.js";
 import { consumeWorkspaceHandoff, readWorkspaceDraft, writeWorkspaceDraft } from "./workspace-draft.js";
+import { compilerLineTargets } from "./compiler-line-targets.js";
 import { isAnswerLanguage, readAnswerLanguage, saveAnswerLanguage } from "./answer-language.js";
 
 const form = document.querySelector("#workspace-form");
@@ -105,32 +106,28 @@ function syncCompilerErrorLines() {
   compilerErrorLines.hidden = true;
   if (compilerErrorPanel.hidden || !compilerError.value || !editor.value) return;
 
-  const filename = sourceFile?.name ?? draftFilename();
-  let offset = 0;
-  // The textarea uses LF internally, including for files imported with CRLF.
-  const ranges = editor.value.split("\n").map((text) => {
-    const range = { start: offset, end: offset + text.length };
-    offset = range.end + 1;
-    return range;
-  });
-  const seen = new Set();
-  const headers = compilerError.value.matchAll(/^[ \t]*([^\r\n]+?\.java):([0-9]+):[ \t]*(?:error|warning|note):/gmi);
-  for (const [, path, digits] of headers) {
-    const line = Number(digits);
-    const range = ranges[line - 1];
-    if (path.split(/[\\/]/).at(-1) !== filename || !range || seen.has(line)) continue;
-    seen.add(line);
+  const targets = currentCompilerLineTargets();
+  for (const [line, target] of targets) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "button example-control";
     button.textContent = "Go to line " + line;
+    if (target.identifier) {
+      button.setAttribute("aria-label", button.textContent + ", select " + target.identifier);
+    }
     button.addEventListener("click", () => {
-      revealEditorSelection(editor, range.start, range.end);
+      const current = currentCompilerLineTargets().get(line);
+      if (!current) return;
+      revealEditorSelection(editor, current.start, current.end);
       readSelection();
     });
     compilerErrorLines.append(button);
   }
-  compilerErrorLines.hidden = !seen.size;
+  compilerErrorLines.hidden = !targets.size;
+}
+
+function currentCompilerLineTargets() {
+  return compilerLineTargets(editor.value, sourceFile?.name ?? draftFilename(), compilerError.value);
 }
 
 function validateCompilerError() {

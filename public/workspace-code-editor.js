@@ -2,6 +2,17 @@ const tokens = /\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*|"""[\s\S]*?(?:"""|$)|"(?:\\[^\
 const keywords = new Set("abstract assert break case catch class const continue default do else enum extends final finally for goto if implements import instanceof interface native new package private protected public record return sealed static strictfp super switch synchronized this throw throws transient try var void volatile while yield".split(" "));
 const primitiveTypes = new Set("boolean byte char double float int long short".split(" "));
 
+export function javaIdentifierAt(source, offset) {
+  for (const { 0: token, index } of source.matchAll(tokens)) {
+    if (index > offset) break;
+    if (offset >= index + token.length) continue;
+    if (!/^[\p{ID_Start}_$]/u.test(token) || keywords.has(token) ||
+        primitiveTypes.has(token) || /^(?:true|false|null)$/.test(token)) break;
+    return { start: index, end: index + token.length, identifier: token };
+  }
+  return null;
+}
+
 function tokenClass(token, following) {
   if (token.startsWith("/")) return "syntax-comment";
   if (token.startsWith('"') || token.startsWith("'")) return "syntax-string";
