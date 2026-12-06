@@ -1,4 +1,3 @@
-const maxCodeLength = 12_000;
 const maxBodyBytes = 80_000;
 const model = "gemini-3.1-flash-lite";
 const setupMessage = "AI analysis is unavailable. The Site is missing the server-side GEMINI_API_KEY secret.";

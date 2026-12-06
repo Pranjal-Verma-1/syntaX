@@ -1,6 +1,6 @@
 import { enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
 import { buggyLoop, javaExamples } from "./java-examples.js";
-import { readWorkspaceDraft, writeWorkspaceDraft } from "./workspace-draft.js";
+import { consumeWorkspaceHandoff, readWorkspaceDraft, writeWorkspaceDraft } from "./workspace-draft.js";
 
 const form = document.querySelector("#workspace-form");
 const editor = form.elements.code;
@@ -41,15 +41,19 @@ function exampleFile(example) {
   return { name: example.filename, origin: "example", lineEnding: "\n" };
 }
 const requestedExample = javaExamples.get(new URLSearchParams(window.location.search).get("example"));
+const pastedHandoff = requestedExample ? null : consumeWorkspaceHandoff();
 if (requestedExample) {
   editor.value = requestedExample.source;
   showSourceFile(exampleFile(requestedExample));
   form.elements.action.value = requestedExample.action;
+} else if (pastedHandoff) {
+  editor.value = pastedHandoff.code;
+  showSourceFile(pastedHandoff);
 }
 let loadedSource = editor.value;
 let fileChoice = 0;
 let savedDraft = readWorkspaceDraft(editor.maxLength);
-let draftAttached = false;
+let draftAttached = Boolean(pastedHandoff);
 let draftReplacementDeclined = false;
 enhanceCodeEditor(editor);
 syncDraftPrompt();

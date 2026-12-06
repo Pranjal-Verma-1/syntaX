@@ -2,6 +2,7 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { originalMarks } from "../public/java-examples.js";
+import { workspaceCodeLimit } from "../public/workspace-draft.js";
 import { highlightedJavaLoop, highlightedMarks, highlightedFixedMarks } from "./java-highlight.mjs";
 
 const root = new URL("../", import.meta.url);
@@ -35,6 +36,7 @@ assets["/index.html"].text = assets["/index.html"].text
   .replace("<!--MARKS_LINK-->", `/workspace?example=${originalMarks.id}`);
 assets["/"] = assets["/index.html"];
 assets["/visual-kit"] = assets["/visual-kit.html"];
+assets["/workspace.html"].text = assets["/workspace.html"].text.replace("__WORKSPACE_CODE_LIMIT__", String(workspaceCodeLimit));
 assets["/workspace.html"].workspace = true;
 assets["/workspace"] = assets["/workspace.html"];
 assets["/workspace/"] = assets["/workspace.html"];
@@ -44,6 +46,6 @@ const manifest = await readFile(new URL(".openai/hosting.json", root));
 await mkdir(new URL("dist/server/", root), { recursive: true });
 await mkdir(new URL("dist/.openai/", root), { recursive: true });
 await Promise.all([
-  writeFile(new URL("dist/server/index.js", root), `const assets = ${JSON.stringify(assets)};\n${worker}`),
+  writeFile(new URL("dist/server/index.js", root), `const assets = ${JSON.stringify(assets)};\nconst maxCodeLength = ${workspaceCodeLimit};\n${worker}`),
   writeFile(new URL("dist/.openai/hosting.json", root), manifest),
 ]);

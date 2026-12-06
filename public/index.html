@@ -171,6 +171,33 @@
         </details>
       </div>
     </section>
+    <section class="closing-cta shell surface" id="start-coding" aria-labelledby="closing-title">
+      <h2 id="closing-title">What are you working on?</h2>
+      <div class="closing-snippet">
+        <div class="peek-stage closing-mascot" aria-hidden="true">
+          <img src="assets/mascot-neutral.png" width="440" height="440" alt="">
+        </div>
+        <form class="editor closing-editor" id="closing-form" action="/workspace">
+          <div class="editor-code">
+            <div class="editor-tabbar">
+              <label class="editor-tab" for="closing-source">Your Java snippet</label>
+            </div>
+            <textarea id="closing-source" rows="4" placeholder="Paste or type Java code…" aria-describedby="closing-status" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+          </div>
+          <div class="closing-actions">
+            <p id="closing-status" class="closing-status" role="status"></p>
+            <button class="button button-light" id="closing-open" type="submit">Open in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></button>
+            <div id="closing-draft-choice" class="closing-draft-choice" role="group" aria-labelledby="closing-draft-message" hidden>
+              <p id="closing-draft-message" tabindex="-1"></p>
+              <div class="closing-draft-actions">
+                <button class="button button-light" id="closing-use-paste" type="button">Open pasted code</button>
+                <button class="button closing-keep" id="closing-keep-draft" type="button">Keep current draft</button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer home-footer" id="footer">
@@ -195,6 +222,7 @@
   </footer>
   <script src="java-example.js" type="module"></script>
   <script src="marks-example.js" type="module"></script>
+  <script src="closing-cta.js" type="module"></script>
   <script src="homepage-motion.js" defer></script>
 </body>
 </html>

@@ -1198,3 +1198,52 @@ h1 > span { color: var(--accent); }
   .footer-explore li a { min-height: 2.65rem; }
   .home-footer .footer-crop { height: max(13rem, 72vw); }
 }
+
+.closing-cta {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  margin-top: var(--section-gap);
+  padding: clamp(2.5rem, 5.7vw, 5.5rem) clamp(.85rem, 4vw, 3.75rem) clamp(1.15rem, 4.5vw, 4rem);
+  border-radius: var(--radius-panel);
+  scroll-margin-top: 1rem;
+}
+.closing-cta h2 {
+  font-size: clamp(2.65rem, 6vw, 5.6rem);
+  font-weight: 800;
+  letter-spacing: -.075em;
+  line-height: 1;
+  text-align: center;
+  text-wrap: balance;
+}
+.closing-snippet { width: min(100%, 42rem); min-width: 0; }
+.closing-mascot {
+  --closing-mascot-size: clamp(12.5rem, 25vw, 21rem);
+  height: calc(var(--closing-mascot-size) * .64);
+  margin-top: clamp(1.25rem, 3vw, 2.5rem);
+  pointer-events: none;
+}
+.closing-mascot img { width: var(--closing-mascot-size); height: auto; }
+.closing-editor { width: 100%; margin: 0; padding: .4rem; }
+.closing-editor textarea {
+  width: 100%;
+  min-width: 0;
+  padding: .85rem .9rem;
+  border: 0;
+  resize: vertical;
+  background: var(--code-bg);
+  color: #f4eae3;
+  font: 400 1rem/1.55 var(--font-mono);
+  overflow-wrap: break-word;
+}
+.closing-editor textarea::placeholder { color: var(--code-dim); }
+.closing-editor textarea:focus-visible { outline-offset: -2px; }
+.closing-editor textarea[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--focus); }
+.closing-actions { padding: .65rem .45rem .35rem; }
+.closing-actions .button { cursor: pointer; font-family: inherit; }
+.closing-actions .button[hidden], .closing-draft-choice[hidden], .closing-status:empty { display: none; }
+.closing-status { margin: 0 0 .55rem; color: #ffa18d; font-size: .84rem; }
+.closing-draft-choice p { margin: 0 0 .55rem; color: var(--on-dark); font-size: .88rem; overflow-wrap: anywhere; }
+.closing-draft-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.closing-keep { border-color: var(--chrome-border); color: var(--on-dark); }
+.closing-keep:hover { background: var(--row); }
