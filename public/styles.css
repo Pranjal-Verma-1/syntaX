@@ -809,6 +809,7 @@ h1 > span { color: var(--accent); }
   caret-color: #f4eae3;
 }
 .workspace-source.has-highlight textarea::selection { background: #554272; color: #fff; }
+::highlight(workspace-code-match) { background: #e9b86d; color: #21160a; }
 .workspace-source.is-composing textarea { color: #f4eae3; }
 .workspace-source.is-composing .workspace-source-line,
 .workspace-source.is-composing .workspace-source-line span { color: transparent; }
@@ -833,6 +834,32 @@ h1 > span { color: var(--accent); }
   cursor: pointer;
 }
 .load-example:hover { background: #362724; }
+.code-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .55rem;
+  padding: .45rem .65rem;
+  border-bottom: 1px solid var(--border-dark);
+  background: var(--code-bg);
+  color: var(--on-dark);
+}
+.code-search[hidden] { display: none; }
+.code-search input {
+  flex: 1 1 9rem;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: .3rem .55rem;
+  border: 1px solid var(--muted);
+  border-radius: .5rem;
+  background: var(--chrome);
+  color: inherit;
+  font: 1rem var(--font-mono);
+}
+.code-search-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
+.code-search .load-example { min-height: 2.25rem; }
+.code-search .load-example:disabled { opacity: .55; cursor: default; }
+#code-search-count { font: .75rem var(--font-mono); }
 .java-example-picker {
   width: min(21rem, calc(100% - 2rem));
   padding: 1.15rem;

@@ -99,7 +99,7 @@ export function enhanceCodeEditor(editor) {
   }
 }
 
-function characterRect(lines, source, offset) {
+function characterPoint(lines, source, offset) {
   const preceding = source.slice(0, offset).split("\n");
   const row = lines.children[preceding.length - 1];
   if (!row) return null;
@@ -107,28 +107,36 @@ function characterRect(lines, source, offset) {
   const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     if (column < node.length) {
-      const range = document.createRange();
-      range.setStart(node, column);
-      range.setEnd(node, column + 1);
-      return range.getBoundingClientRect();
+      return { node, column, row };
     }
     column -= node.length;
   }
 
-  // An empty line or its ending newline has no glyph to measure.
-  const range = document.createRange();
-  range.selectNodeContents(row);
-  range.collapse(false);
-  const rect = range.getBoundingClientRect();
-  return rect.height ? rect : row.getBoundingClientRect();
+  return { row };
 }
 
-function scrollEditorRange(editor, start, end) {
+function characterRect(lines, source, offset) {
+  const point = characterPoint(lines, source, offset);
+  if (!point) return null;
+  const range = document.createRange();
+  if (point.node) {
+    range.setStart(point.node, point.column);
+    range.setEnd(point.node, point.column + 1);
+    return range.getBoundingClientRect();
+  }
+  // An empty line or its ending newline has no glyph to measure.
+  range.selectNodeContents(point.row);
+  range.collapse(false);
+  const rect = range.getBoundingClientRect();
+  return rect.height ? rect : point.row.getBoundingClientRect();
+}
+
+function scrollEditorRange(editor, start, end, scrollPage = true) {
   const lines = editor.parentElement.querySelector(".workspace-source-lines");
   const first = characterRect(lines, editor.value, start);
   const last = characterRect(lines, editor.value, end > start ? end - 1 : end);
   if (!first?.height || !last?.height) {
-    editor.scrollIntoView({ block: "nearest" });
+    if (scrollPage) editor.scrollIntoView({ block: "nearest" });
     return;
   }
 
@@ -143,6 +151,7 @@ function scrollEditorRange(editor, start, end) {
     editor.scrollTop = bottom - editor.clientHeight + inset;
   }
 
+  if (!scrollPage) return;
   const editorTop = editor.getBoundingClientRect().top;
   const visibleTop = editorTop + top - editor.scrollTop;
   const visibleBottom = editorTop + Math.min(bottom, top + height) - editor.scrollTop;
@@ -155,10 +164,26 @@ function scrollEditorRange(editor, start, end) {
   }
 }
 
-export function revealEditorSelection(editor, start, end) {
-  editor.focus({ preventScroll: true });
+export function revealEditorSelection(editor, start, end, { focus = true } = {}) {
+  if (focus) editor.focus({ preventScroll: true });
   editor.setSelectionRange(start, end);
-  scrollEditorRange(editor, start, end);
+  scrollEditorRange(editor, start, end, focus);
+}
+
+export function highlightEditorSearchMatch(editor, start, end) {
+  if (!globalThis.CSS?.highlights || typeof Highlight !== "function") return;
+  const name = "workspace-code-match";
+  CSS.highlights.delete(name);
+  if (start === undefined) return;
+
+  const lines = editor.parentElement.querySelector(".workspace-source-lines");
+  const first = characterPoint(lines, editor.value, start);
+  const last = characterPoint(lines, editor.value, end - 1);
+  if (!first?.node || !last?.node) return;
+  const range = document.createRange();
+  range.setStart(first.node, first.column);
+  range.setEnd(last.node, last.column + 1);
+  CSS.highlights.set(name, new Highlight(range));
 }
 
 export function replaceEditorSelection(editor, start, end, replacement) {

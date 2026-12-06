@@ -57,6 +57,7 @@
               </div>
               <input type="file" id="java-file-input" accept=".java" hidden>
               <button type="button" class="load-example" id="explain-selection" aria-describedby="selection-description gemini-disclosure" disabled>Explain selection</button>
+              <button type="button" class="load-example" id="find-in-code" aria-expanded="false" aria-controls="code-search">Find in code</button>
               <span id="selection-description" hidden>Select text in the editor.</span>
             </div>
           </div>
@@ -74,6 +75,15 @@
             <div class="workspace-file-actions">
               <button type="button" class="load-example" id="restore-draft">Restore</button>
               <button type="button" class="load-example" id="discard-draft">Discard</button>
+            </div>
+          </div>
+          <div class="code-search" id="code-search" role="search" aria-label="Find in code" hidden>
+            <input id="code-search-query" type="text" aria-label="Search code" placeholder="Find in code" spellcheck="false" autocapitalize="off" autocomplete="off">
+            <span id="code-search-count" role="status" aria-atomic="true"></span>
+            <div class="code-search-actions">
+              <button type="button" class="load-example" id="code-search-prev" aria-label="Previous match" disabled>Previous</button>
+              <button type="button" class="load-example" id="code-search-next" aria-label="Next match" disabled>Next</button>
+              <button type="button" class="load-example" id="code-search-close" aria-label="Close search">Close</button>
             </div>
           </div>
           <div class="workspace-source">

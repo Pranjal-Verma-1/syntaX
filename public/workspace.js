@@ -1,3 +1,4 @@
+import { enableCodeSearch } from "./workspace-code-search.js";
 import { enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
 import { buggyLoop, fixedMarks, javaExamples, missingSymbolExample, originalMarks } from "./java-examples.js";
 import { consumeWorkspaceHandoff, readWorkspaceDraft, writeWorkspaceDraft } from "./workspace-draft.js";
@@ -313,6 +314,7 @@ window.addEventListener("pageshow", (event) => {
 });
 readSelection();
 syncDownload();
+enableCodeSearch(editor, readSelection);
 
 function syncDownload() {
   const hasCode = Boolean(editor.value.trim());
