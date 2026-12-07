@@ -2,10 +2,13 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { fixedMarks, originalMarks, missingSymbolExample } from "../public/java-examples.js";
+import { fixedMarks, originalMarks, missingSymbolExample, fixedSymbolExample } from "../public/java-examples.js";
 import { marksExplanations } from "../public/marks-explanations.js";
 import { workspaceCodeLimit } from "../public/workspace-draft.js";
-import { escapeHtml, highlightedGreeting, highlightedJavaLoop, highlightedMarks, highlightedFixedMarks, highlightedMissingSymbol } from "./java-highlight.mjs";
+import {
+  escapeHtml, highlightedGreeting, highlightedJavaLoop, highlightedMarks, highlightedFixedMarks,
+  highlightedMissingSymbol, highlightedSelectedSymbol, highlightedFixedSymbol,
+} from "./java-highlight.mjs";
 
 const root = new URL("../", import.meta.url);
 const compilerErrorLimit = 4_000;
@@ -34,9 +37,6 @@ for (const name of (await readdir(publicDir, { recursive: true, withFileTypes: t
 assets["/index.html"].text = assets["/index.html"].text
   .replace("<!--JAVA_GREETING_SOURCE-->", highlightedGreeting)
   .replace("<!--JAVA_LOOP_SOURCE-->", highlightedJavaLoop)
-  .replace("<!--MISSING_SYMBOL_SOURCE-->", highlightedMissingSymbol)
-  .replace("<!--MISSING_SYMBOL_DIAGNOSTIC-->", escapeHtml(missingSymbolExample.diagnostic))
-  .replace("<!--MISSING_SYMBOL_ID-->", missingSymbolExample.id)
   .replace("<!--MARKS_ORIGINAL_SOURCE-->", highlightedMarks)
   .replace("<!--MARKS_FIXED_SOURCE-->", highlightedFixedMarks);
 assets["/"] = assets["/index.html"];
@@ -77,6 +77,23 @@ offlineWorker.text = offlineWorker.text
   .replace('"__WORKSPACE_OFFLINE_ASSETS__"', JSON.stringify(workspaceAssets));
 
 const worker = await readFile(new URL("worker/index.js", root), "utf8");
+const compilerPreview = {
+  sources: {
+    original: highlightedMissingSymbol,
+    typo: highlightedSelectedSymbol,
+    fixed: highlightedFixedSymbol,
+  },
+  original: {
+    id: missingSymbolExample.id,
+    description: escapeHtml(missingSymbolExample.description),
+    result: escapeHtml(missingSymbolExample.diagnostic),
+  },
+  fixed: {
+    id: fixedSymbolExample.id,
+    description: escapeHtml(fixedSymbolExample.description),
+    result: escapeHtml(fixedSymbolExample.output),
+  },
+};
 const marksPreview = {
   defaultExample: originalMarks.id,
   examples: {
@@ -89,6 +106,6 @@ const manifest = await readFile(new URL(".openai/hosting.json", root));
 await mkdir(new URL("dist/server/", root), { recursive: true });
 await mkdir(new URL("dist/.openai/", root), { recursive: true });
 await Promise.all([
-  writeFile(new URL("dist/server/index.js", root), `const assets = ${JSON.stringify(assets)};\nconst marksPreview = ${JSON.stringify(marksPreview)};\nconst maxCodeLength = ${workspaceCodeLimit};\nconst maxCompilerErrorLength = ${compilerErrorLimit};\n${worker}`),
+  writeFile(new URL("dist/server/index.js", root), `const assets = ${JSON.stringify(assets)};\nconst marksPreview = ${JSON.stringify(marksPreview)};\nconst compilerPreview = ${JSON.stringify(compilerPreview)};\nconst maxCodeLength = ${workspaceCodeLimit};\nconst maxCompilerErrorLength = ${compilerErrorLimit};\n${worker}`),
   writeFile(new URL("dist/.openai/hosting.json", root), manifest),
 ]);

@@ -1170,6 +1170,9 @@ h1 > span { color: var(--accent); }
 }
 
 .loop-links { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .8rem; }
+.feature-share-slot, #feature-share { display: contents; }
+#feature-share .example-copy-status, #feature-share .example-link-fallback { flex-basis: 100%; }
+#feature-share .example-copy-status:empty { display: none; }
 
 .analysis-apply {
   margin-top: .85rem;

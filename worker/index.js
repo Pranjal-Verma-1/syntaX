@@ -341,6 +341,42 @@ async function analyze(request, env) {
   }
 }
 
+function renderFeatureExample(html, params) {
+  const requested = params.getAll("compiler");
+  // Existing trace links take precedence, including their unknown-state fallback.
+  const compiler = !params.has("trace") && requested.length === 1 && Object.hasOwn(compilerPreview.sources, requested[0]);
+  const state = compiler ? requested[0] : "original";
+  const fixed = state === "fixed";
+  const example = fixed ? compilerPreview.fixed : compilerPreview.original;
+  const share = `<div id="feature-share">
+    <button class="button example-control copy-example-link" id="loop-copy-link" type="button">Copy ${compiler ? "example" : "trace"} link</button>
+    <p class="example-copy-status" id="loop-copy-status" role="status"></p>
+    <div class="example-link-fallback" id="loop-link-fallback" hidden>
+      <label for="loop-link-url">${compiler ? "Example link" : "Trace link"}</label>
+      <input id="loop-link-url" type="url" readonly>
+    </div>
+  </div>`;
+  const values = {
+    STATE: state,
+    HIDE_ARRAY: compiler ? " hidden" : "",
+    HIDE_COMPILER: compiler ? "" : " hidden",
+    ARRAY_PRESSED: String(!compiler),
+    COMPILER_PRESSED: String(compiler),
+    DESCRIPTION: example.description,
+    SOURCE: compilerPreview.sources[state],
+    RESULT_TITLE: fixed ? "Example output" : "Example compiler output",
+    RESULT_LABEL: fixed ? "Program output" : "javac output",
+    RESULT_TEXT: example.result,
+    HIDE_TYPO_BUTTON: fixed ? " hidden" : "",
+    HIDE_FIX_BUTTON: state === "original" ? " hidden" : "",
+    FIX_BUTTON: fixed ? "Undo" : "Apply fix",
+    WORKSPACE_ID: example.id,
+    ARRAY_SHARE: compiler ? "" : share,
+    COMPILER_SHARE: compiler ? share : "",
+  };
+  return html.replace(/<!--FEATURE_([A-Z_]+)-->/g, (_, name) => values[name]);
+}
+
 function renderMarksPreview(html, params) {
   const requestedExample = params.get("example");
   const example = Object.hasOwn(marksPreview.examples, requestedExample)
@@ -375,7 +411,7 @@ export default {
 
     let body = request.method === "HEAD" ? null : file.text ?? Uint8Array.from(atob(file.base64), (byte) => byte.charCodeAt(0));
     if (body && (pathname === "/" || pathname === "/index.html")) {
-      body = renderMarksPreview(body, searchParams);
+      body = renderMarksPreview(renderFeatureExample(body, searchParams), searchParams);
     }
     if (file.workspace && body) {
       const setup = env.GEMINI_API_KEY?.trim() ? "" : [

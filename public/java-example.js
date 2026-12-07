@@ -14,18 +14,32 @@ const showCompilerTypo = feature.querySelector("#show-compiler-typo");
 const toggleCompilerFix = feature.querySelector("#toggle-compiler-fix");
 const compilerWorkspaceLink = feature.querySelector("#compiler-workspace-link");
 const compilerDescription = feature.querySelector("#compiler-description");
-const originalCompilerDescription = compilerDescription.textContent;
-let compilerTarget;
-let compilerFixed = false;
+const shareControl = feature.querySelector("#feature-share");
+const copyButton = feature.querySelector("#loop-copy-link");
+const shareLabel = feature.querySelector("label[for='loop-link-url']");
+const sharedHighlight = compilerCode.querySelector("mark");
+let compilerTarget = sharedHighlight ? {
+  highlight: sharedHighlight,
+  identifier: missingSymbolExample.identifier,
+  line: Number(sharedHighlight.dataset.line),
+} : undefined;
+let compilerState = feature.dataset.compilerState;
+let compilerActive = !feature.querySelector("#compiler-preview").hidden;
 let compilerHighlightTimer;
 
 for (const button of exampleButtons) {
   button.addEventListener("click", () => {
     const showCompiler = button.dataset.featureExample === "compiler";
+    if (showCompiler === compilerActive) return;
+    compilerActive = showCompiler;
     for (const control of exampleButtons) control.setAttribute("aria-pressed", String(control === button));
     for (const element of arrayView) element.hidden = showCompiler;
     for (const element of compilerView) element.hidden = !showCompiler;
-    if (showCompiler && compilerTarget && !compilerFixed) selectCompilerTarget(false);
+    feature.querySelector(showCompiler ? "#compiler-share-slot" : "#array-share-slot").append(shareControl);
+    copyButton.textContent = showCompiler ? "Copy example link" : "Copy trace link";
+    shareLabel.textContent = showCompiler ? "Example link" : "Trace link";
+    resetCopy();
+    if (showCompiler && compilerState === "typo") selectCompilerTarget(false);
   });
 }
 
@@ -61,6 +75,8 @@ showCompilerTypo.addEventListener("click", () => {
   compilerTarget ??= highlightCompilerTarget();
   if (!compilerTarget) return;
   const { identifier, line } = compilerTarget;
+  compilerState = "typo";
+  resetCopy();
   toggleCompilerFix.hidden = false;
   compilerStatus.textContent = `Selected ${identifier} on line ${line}.`;
   selectCompilerTarget();
@@ -69,7 +85,9 @@ showCompilerTypo.addEventListener("click", () => {
 toggleCompilerFix.addEventListener("click", () => {
   if (!compilerTarget) return;
   const { highlight, identifier, line } = compilerTarget;
-  compilerFixed = !compilerFixed;
+  const compilerFixed = compilerState !== "fixed";
+  compilerState = compilerFixed ? "fixed" : "typo";
+  resetCopy();
   const example = compilerFixed ? fixedSymbolExample : missingSymbolExample;
   const selection = window.getSelection();
   if (selection?.containsNode(highlight, true)) selection.removeAllRanges();
@@ -79,7 +97,7 @@ toggleCompilerFix.addEventListener("click", () => {
   compilerResultTitle.textContent = compilerFixed ? "Example output" : "Example compiler output";
   compilerDiagnostic.textContent = compilerFixed ? example.output : example.diagnostic;
   compilerDiagnostic.setAttribute("aria-label", compilerFixed ? "Program output" : "javac output");
-  compilerDescription.textContent = compilerFixed ? "Correcting the variable name lets Java print its value." : originalCompilerDescription;
+  compilerDescription.textContent = example.description;
   compilerWorkspaceLink.href = `/workspace?example=${example.id}`;
   showCompilerTypo.hidden = compilerFixed;
   toggleCompilerFix.textContent = compilerFixed ? "Undo" : "Apply fix";
@@ -140,11 +158,12 @@ const initialTrace = incomingTrace === null
   : sharedStates.get(incomingTrace) ?? defaultTrace;
 let { mode, step } = initialTrace;
 const resetCopy = bindCopyExampleLink(
-  feature.querySelector("#loop-copy-link"),
+  copyButton,
   feature.querySelector("#loop-copy-status"),
   feature.querySelector("#loop-link-fallback"),
   feature.querySelector("#loop-link-url"),
-  () => homepageLink(feature.id, { trace: mode === "trace" ? iterations[step] : mode }),
+  () => homepageLink(feature.id, compilerActive
+    ? { compiler: compilerState } : { trace: mode === "trace" ? iterations[step] : mode }),
 );
 
 function render() {
@@ -220,3 +239,4 @@ stepButton.addEventListener("click", () => {
 });
 
 render();
+if (compilerActive && compilerState === "typo") selectCompilerTarget(false);

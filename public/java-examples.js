@@ -81,6 +81,7 @@ export const missingSymbolExample = {
   action: "suggest-fix",
   filename: "Marks.java",
   identifier: undeclaredMark,
+  description: "Java can’t find the variable this program tries to print.",
   source: symbolSource(undeclaredMark),
   // Captured from OpenJDK javac with Marks.java as a relative input.
   diagnostic: `Marks.java:4: error: cannot find symbol
@@ -97,6 +98,7 @@ export const fixedSymbolExample = {
   action: "explain",
   filename: missingSymbolExample.filename,
   identifier: declaredMark,
+  description: "Correcting the variable name lets Java print its value.",
   source: symbolSource(declaredMark),
   output: String(markValue),
 };
