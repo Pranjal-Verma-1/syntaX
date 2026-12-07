@@ -1,4 +1,4 @@
-import { buggyLoop, fixedLoop, missingSymbolExample } from "./java-examples.js";
+import { buggyLoop, fixedLoop, missingSymbolExample, fixedSymbolExample } from "./java-examples.js";
 import { compilerLineTargets } from "./compiler-line-targets.js";
 import { bindCopyExampleLink, homepageLink } from "./copy-example-link.js";
 
@@ -8,7 +8,16 @@ const arrayView = ["#loop-description", "#loop-controls", "#loop-preview"].map((
 const compilerView = ["#compiler-description", "#compiler-preview"].map((id) => feature.querySelector(id));
 const compilerCode = feature.querySelector("#compiler-preview-source");
 const compilerDiagnostic = feature.querySelector("#compiler-preview-diagnostic");
+const compilerResultTitle = feature.querySelector("#compiler-result-title");
 const compilerStatus = feature.querySelector("#compiler-preview-status");
+const showCompilerTypo = feature.querySelector("#show-compiler-typo");
+const toggleCompilerFix = feature.querySelector("#toggle-compiler-fix");
+const compilerWorkspaceLink = feature.querySelector("#compiler-workspace-link");
+const compilerDescription = feature.querySelector("#compiler-description");
+const originalCompilerDescription = compilerDescription.textContent;
+let compilerTarget;
+let compilerFixed = false;
+let compilerHighlightTimer;
 
 for (const button of exampleButtons) {
   button.addEventListener("click", () => {
@@ -16,6 +25,7 @@ for (const button of exampleButtons) {
     for (const control of exampleButtons) control.setAttribute("aria-pressed", String(control === button));
     for (const element of arrayView) element.hidden = showCompiler;
     for (const element of compilerView) element.hidden = !showCompiler;
+    if (showCompiler && compilerTarget && !compilerFixed) selectCompilerTarget(false);
   });
 }
 
@@ -34,19 +44,58 @@ function highlightCompilerTarget() {
         range.setStart(node, start - offset);
         range.setEnd(node, end - offset);
         range.surroundContents(highlight);
-        compilerStatus.textContent = `Selected ${identifier} on line ${line}.`;
-        return highlight;
+        return { highlight, identifier, line };
       }
       offset = next;
     }
   }
 }
 
-feature.querySelector("#show-compiler-typo").addEventListener("click", () => {
-  const highlight = compilerCode.querySelector("mark") ?? highlightCompilerTarget();
-  if (!highlight) return;
+function selectCompilerTarget(scroll = true) {
+  const { highlight } = compilerTarget;
   window.getSelection()?.selectAllChildren(highlight);
-  highlight.scrollIntoView({ block: "nearest", inline: "nearest" });
+  if (scroll) highlight.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+showCompilerTypo.addEventListener("click", () => {
+  compilerTarget ??= highlightCompilerTarget();
+  if (!compilerTarget) return;
+  const { identifier, line } = compilerTarget;
+  toggleCompilerFix.hidden = false;
+  compilerStatus.textContent = `Selected ${identifier} on line ${line}.`;
+  selectCompilerTarget();
+});
+
+toggleCompilerFix.addEventListener("click", () => {
+  if (!compilerTarget) return;
+  const { highlight, identifier, line } = compilerTarget;
+  compilerFixed = !compilerFixed;
+  const example = compilerFixed ? fixedSymbolExample : missingSymbolExample;
+  const selection = window.getSelection();
+  if (selection?.containsNode(highlight, true)) selection.removeAllRanges();
+  clearTimeout(compilerHighlightTimer);
+
+  highlight.textContent = example.identifier;
+  compilerResultTitle.textContent = compilerFixed ? "Example output" : "Example compiler output";
+  compilerDiagnostic.textContent = compilerFixed ? example.output : example.diagnostic;
+  compilerDiagnostic.setAttribute("aria-label", compilerFixed ? "Program output" : "javac output");
+  compilerDescription.textContent = compilerFixed ? "Correcting the variable name lets Java print its value." : originalCompilerDescription;
+  compilerWorkspaceLink.href = `/workspace?example=${example.id}`;
+  showCompilerTypo.hidden = compilerFixed;
+  toggleCompilerFix.textContent = compilerFixed ? "Undo" : "Apply fix";
+
+  if (compilerFixed) {
+    highlight.className = "loop-token-fix";
+    highlight.scrollIntoView({ block: "nearest", inline: "nearest" });
+    compilerHighlightTimer = setTimeout(() => {
+      highlight.className = "compiler-fixed-identifier";
+    }, 1100);
+    compilerStatus.textContent = `Fix applied on line ${line}. The program prints ${example.output}.`;
+  } else {
+    highlight.className = "loop-token-error";
+    compilerStatus.textContent = `Fix undone. Selected ${identifier} on line ${line}.`;
+    selectCompilerTarget();
+  }
 });
 
 const controls = [...feature.querySelectorAll(".example-controls [data-mode]")];

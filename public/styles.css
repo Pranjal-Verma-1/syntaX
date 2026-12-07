@@ -677,6 +677,8 @@ h1 > span { color: var(--accent); }
 .feature-note p { font-size: .85rem; }
 .compiler-preview-output { margin-top: 0; }
 .compiler-preview-output pre { overflow-x: auto; user-select: text; }
+#compiler-preview button[hidden] { display: none; }
+.compiler-fixed-identifier { background: transparent; color: inherit; }
 .sample-output #loop-output {
   display: inline;
   margin: 0;

@@ -62,27 +62,46 @@ ${statements.map((line) => "    " + line).join("\n")}
 export const originalMarks = marksExample("marks-bug", "suggest-fix", false);
 export const fixedMarks = marksExample("marks-fix", "explain", true);
 
+const markValue = 17;
+const declaredMark = "totalMarks";
+const undeclaredMark = "totalMark";
+
+function symbolSource(identifier) {
+  return `public class Marks {
+  public static void main(String[] args) {
+    int ${declaredMark} = ${markValue};
+    System.out.println(${identifier});
+  }
+}
+`;
+}
+
 export const missingSymbolExample = {
   id: "missing-symbol",
   action: "suggest-fix",
   filename: "Marks.java",
-  source: `public class Marks {
-  public static void main(String[] args) {
-    int totalMarks = 17;
-    System.out.println(totalMark);
-  }
-}
-`,
+  identifier: undeclaredMark,
+  source: symbolSource(undeclaredMark),
   // Captured from OpenJDK javac with Marks.java as a relative input.
   diagnostic: `Marks.java:4: error: cannot find symbol
-    System.out.println(totalMark);
+    System.out.println(${undeclaredMark});
                        ^
-  symbol:   variable totalMark
+  symbol:   variable ${undeclaredMark}
   location: class Marks
 1 error
 `,
 };
 
+export const fixedSymbolExample = {
+  id: "missing-symbol-fix",
+  action: "explain",
+  filename: missingSymbolExample.filename,
+  identifier: declaredMark,
+  source: symbolSource(declaredMark),
+  output: String(markValue),
+};
+
 export const javaExamples = new Map(
-  [buggyLoop, fixedLoop, originalMarks, fixedMarks, missingSymbolExample].map((example) => [example.id, example]),
+  [buggyLoop, fixedLoop, originalMarks, fixedMarks, missingSymbolExample, fixedSymbolExample]
+    .map((example) => [example.id, example]),
 );
