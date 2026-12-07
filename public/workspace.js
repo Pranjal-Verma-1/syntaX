@@ -67,7 +67,8 @@ const diagnosticChangedMessage = "Compiler error changed. Analyze again to apply
 let lastAnalysis;
 let pendingChangeExplanation;
 let displayedChangeExplanation;
-let changeReturn;
+let explanationReturn;
+let selectionAnalysisBaseline;
 let selectedRange;
 let editorRange;
 let sourceFile;
@@ -202,6 +203,7 @@ function loadEditorSource(code, file, { restoring = false, action, diagnostic } 
   if ((changed || replacingDiagnostic) && editor.value !== loadedSource &&
       !window.confirm(`Replace your edited code with ${file.name}?`)) return false;
 
+  clearExplanationReturn();
   if (diagnostic !== undefined || changed || file.name !== sourceFile?.name || file.origin !== sourceFile?.origin ||
       file.lineEnding !== sourceFile?.lineEnding) {
     bundledCompilerError = diagnostic;
@@ -349,7 +351,7 @@ function syncChanges() {
     revert: (group, index) => revertWorkspaceChange(baseline, source, group, index),
     explain: (group, index, button) => explainWorkspaceChange(baseline, source, group, index, button),
   });
-  mountChangeReturn();
+  mountExplanationReturn();
 }
 
 function focusNextChange(index) {
@@ -382,7 +384,7 @@ function syncChangeExplanation() {
     changeLocationText.textContent = !current || !selection ? location : "";
     followUpChangeLocation.hidden = !current;
   }
-  if (changeReturn && !hasCurrentChangeReturn()) clearChangeReturn();
+  if (explanationReturn && !hasCurrentExplanationReturn()) clearExplanationReturn();
   syncFollowUp();
 }
 
@@ -403,6 +405,7 @@ async function explainWorkspaceChange(baseline, source, { explanation, selection
   const { before, after } = explanation;
   const lines = after.endLine < after.startLine ? "original " + changeLineLabel(before) : changeLineLabel(after);
   pendingChangeExplanation = request;
+  clearExplanationReturn();
   cancelPendingFollowUps();
   setChangeExplanationStatus("Explaining change in " + filename + "…");
   try {
@@ -418,7 +421,7 @@ async function explainWorkspaceChange(baseline, source, { explanation, selection
       return;
     }
 
-    clearChangeReturn();
+    clearExplanationReturn();
     displayedChangeExplanation = { ...request, index, selection, location: filename + " · " + lines };
     changeExplanationSummary.textContent = typeof result.summary === "string" ? result.summary : "";
     changeExplanationSummary.hidden = !changeExplanationSummary.textContent;
@@ -472,39 +475,45 @@ function showWorkspaceChanges(show) {
 
 viewChanges.addEventListener("click", () => showWorkspaceChanges(changesPanel.hidden));
 
-function hasCurrentChangeReturn() {
-  return changeReturn && changeReturn.change === displayedChangeExplanation && isCurrentChange(changeReturn.change);
+function hasCurrentExplanationReturn() {
+  return explanationReturn?.isCurrent();
 }
 
-function clearChangeReturn() {
-  changeReturn = undefined;
+function clearExplanationReturn() {
+  explanationReturn = undefined;
   backToExplanation.remove();
   editorReturnSlot.hidden = true;
 }
 
-function mountChangeReturn() {
-  if (!hasCurrentChangeReturn()) return;
-  const { change } = changeReturn;
-  const destination = change.selection ? editorReturnSlot
-    : changesList.children[change.index]?.querySelector(".workspace-change-actions");
+function mountExplanationReturn() {
+  if (!hasCurrentExplanationReturn()) return;
+  const { deletedGroupIndex } = explanationReturn;
+  const besideEditor = deletedGroupIndex === undefined;
+  const destination = besideEditor ? editorReturnSlot
+    : changesList.children[deletedGroupIndex]?.querySelector(".workspace-change-actions");
   if (destination && backToExplanation.parentElement !== destination) destination.append(backToExplanation);
-  editorReturnSlot.hidden = !change.selection;
+  editorReturnSlot.hidden = !besideEditor;
 }
 
-function jumpToChange(origin) {
+function jumpToEditorSelection({ start, end }, target) {
+  explanationReturn = target;
+  mountExplanationReturn();
+  revealEditorSelection(editor, start, end);
+  readSelection();
+}
+
+function jumpToChange(origin, revealOrigin) {
   const change = displayedChangeExplanation;
-  if (!change || !isCurrentChange(change)) {
+  const isCurrent = () => change === displayedChangeExplanation && isCurrentChange(change);
+  if (!change || !isCurrent()) {
     syncChangeExplanation();
     return;
   }
-  changeReturn = { change, origin };
   if (change.selection) {
-    mountChangeReturn();
-    const { start, end } = change.selection;
-    revealEditorSelection(editor, start, end);
-    readSelection();
+    jumpToEditorSelection(change.selection, { origin, revealOrigin, isCurrent });
     return;
   }
+  explanationReturn = { origin, revealOrigin, isCurrent, deletedGroupIndex: change.index };
   showWorkspaceChanges(true);
   const group = changesList.children[change.index];
   if (group) {
@@ -515,13 +524,13 @@ function jumpToChange(origin) {
 
 returnChangeLocation.addEventListener("click", () => jumpToChange(returnChangeLocation));
 backToExplanation.addEventListener("click", () => {
-  if (!hasCurrentChangeReturn()) {
-    clearChangeReturn();
+  if (!hasCurrentExplanationReturn()) {
+    clearExplanationReturn();
     return;
   }
-  const { origin } = changeReturn;
-  clearChangeReturn();
-  if (origin === changeFollowUpReply) diffFollowUp.reveal();
+  const { origin, revealOrigin } = explanationReturn;
+  clearExplanationReturn();
+  revealOrigin?.();
   origin.focus({ preventScroll: true });
   origin.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
 });
@@ -614,6 +623,7 @@ applyButton.addEventListener("click", () => {
 function updateSelectionLabel(changedCode) {
   const { code, selection } = lastAnalysis;
   selectionLabel.hidden = !selection;
+  followUpSelectionLocation.hidden = !selection || changedCode;
   if (!selection) return;
 
   const label = describeRange(code, selection.start, selection.end);
@@ -624,20 +634,23 @@ function updateSelectionLabel(changedCode) {
   staleSelectionRange.hidden = !changedCode;
 }
 
-returnSelection.addEventListener("click", () => {
-  if (!lastAnalysis?.selection || lastAnalysis.code !== editor.value) {
+function jumpToExplainedSelection(origin, revealOrigin) {
+  const analysis = lastAnalysis;
+  const baseline = selectionAnalysisBaseline;
+  const isCurrent = () => analysis === lastAnalysis && analysis.code === editor.value && baseline === documentBaseline;
+  if (!analysis?.selection || !isCurrent()) {
     markAnswer();
     return;
   }
+  jumpToEditorSelection(analysis.selection, { origin, revealOrigin, isCurrent });
+}
 
-  const { start, end } = lastAnalysis.selection;
-  revealEditorSelection(editor, start, end);
-  readSelection();
-});
+returnSelection.addEventListener("click", () => jumpToExplainedSelection(returnSelection));
 
 function markAnswer() {
   if (!lastAnalysis) return;
-  const changedCode = lastAnalysis.code !== editor.value;
+  const changedCode = lastAnalysis.code !== editor.value ||
+    Boolean(lastAnalysis.selection && selectionAnalysisBaseline !== documentBaseline);
   const changedAction = lastAnalysis.action !== form.elements.action.value;
   const changedDiagnostic = diagnosticChanged(lastAnalysis);
   stale.hidden = !changedCode && !changedAction && !changedDiagnostic;
@@ -846,16 +859,23 @@ for (const element of changeFollowUpForm.querySelectorAll("[id], [for], [aria-co
 changeFollowUpForm.querySelector("#follow-up-disclosure-change").textContent =
   "Google Gemini receives your question, the previous answer, the selected change and nearby unchanged lines, and the filename and line ranges.";
 changeExplanation.append(changeFollowUpForm);
-const changeFollowUpReply = changeFollowUpForm.querySelector("#follow-up-reply-change");
-changeFollowUpReply.tabIndex = -1;
-const followUpChangeLocation = document.createElement("button");
-followUpChangeLocation.type = "button";
-followUpChangeLocation.id = "follow-up-change-location";
-followUpChangeLocation.className = "chip chip-accent";
-followUpChangeLocation.textContent = "View change location";
-followUpChangeLocation.hidden = true;
-followUpChangeLocation.addEventListener("click", () => jumpToChange(changeFollowUpReply));
-changeFollowUpReply.after(followUpChangeLocation);
+function addFollowUpLocation(form, suffix, label, jump) {
+  const reply = form.querySelector("#follow-up-reply" + suffix);
+  reply.tabIndex = -1;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "chip chip-accent follow-up-location";
+  button.textContent = label;
+  button.hidden = true;
+  button.addEventListener("click", () => jump(reply));
+  reply.after(button);
+  return button;
+}
+
+const followUpChangeLocation = addFollowUpLocation(changeFollowUpForm, "-change", "View change location",
+  (reply) => jumpToChange(reply, diffFollowUp.reveal));
+const followUpSelectionLocation = addFollowUpLocation(snippetFollowUpForm, "", "View selected code",
+  (reply) => jumpToExplainedSelection(reply, snippetFollowUp.reveal));
 
 function bindFollowUp(container, suffix = "") {
   const element = (id) => container.querySelector("#follow-up-" + id + suffix);
@@ -985,7 +1005,9 @@ async function runAnalysis(input) {
     return;
   }
 
+  const baseline = documentBaseline;
   analyze.disabled = true;
+  clearExplanationReturn();
   cancelPendingFollowUps();
   explainSelection.setAttribute("aria-disabled", "true");
   analyze.textContent = "Analyzing…";
@@ -1006,15 +1028,16 @@ async function runAnalysis(input) {
       throw new Error("Invalid analysis response");
     }
 
-    clearChangeReturn();
+    clearExplanationReturn();
     lastAnalysis = submission;
+    selectionAnalysisBaseline = baseline;
     const { explanation } = result;
     const summary = typeof result.summary === "string" ? result.summary.trim() : "";
     const correctionText = typeof result.correction === "string" ? result.correction : "";
     snippetFollowUp.reset({
       submission,
       answer: { summary, explanation, correction: correctionText },
-      isCurrent: () => !analysisInputChanged(submission),
+      isCurrent: () => !analysisInputChanged(submission) && (!submission.selection || baseline === documentBaseline),
     });
     answerSummary.textContent = summary;
     answerSummary.hidden = !summary;

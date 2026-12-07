@@ -902,9 +902,9 @@ h1 > span { color: var(--accent); }
 .workspace-change-actions { display: flex; flex-wrap: wrap; gap: .35rem; }
 .workspace-editor-return { padding: .45rem .65rem; background: var(--chrome); }
 .workspace-change-return { min-height: 2.75rem; }
-#follow-up-change-location { margin-top: .6rem; min-height: 2.75rem; border: 1px solid var(--border); cursor: pointer; }
-#follow-up-change-location[hidden],
-#follow-up-reply-change[hidden] + #follow-up-change-location { display: none; }
+.follow-up-location { margin-top: .6rem; min-height: 2.75rem; border: 1px solid var(--border); cursor: pointer; }
+.follow-up-location[hidden],
+.follow-up-reply[hidden] + .follow-up-location { display: none; }
 .workspace-changes li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
