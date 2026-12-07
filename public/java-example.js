@@ -1,7 +1,54 @@
-import { buggyLoop, fixedLoop } from "./java-examples.js";
+import { buggyLoop, fixedLoop, missingSymbolExample } from "./java-examples.js";
+import { compilerLineTargets } from "./compiler-line-targets.js";
 import { bindCopyExampleLink, homepageLink } from "./copy-example-link.js";
 
 const feature = document.querySelector("#features");
+const exampleButtons = [...feature.querySelectorAll("[data-feature-example]")];
+const arrayView = ["#loop-description", "#loop-controls", "#loop-preview"].map((id) => feature.querySelector(id));
+const compilerView = ["#compiler-description", "#compiler-preview"].map((id) => feature.querySelector(id));
+const compilerCode = feature.querySelector("#compiler-preview-source");
+const compilerDiagnostic = feature.querySelector("#compiler-preview-diagnostic");
+const compilerStatus = feature.querySelector("#compiler-preview-status");
+
+for (const button of exampleButtons) {
+  button.addEventListener("click", () => {
+    const showCompiler = button.dataset.featureExample === "compiler";
+    for (const control of exampleButtons) control.setAttribute("aria-pressed", String(control === button));
+    for (const element of arrayView) element.hidden = showCompiler;
+    for (const element of compilerView) element.hidden = !showCompiler;
+  });
+}
+
+function highlightCompilerTarget() {
+  const targets = compilerLineTargets(compilerCode.textContent, missingSymbolExample.filename, compilerDiagnostic.textContent);
+  for (const [line, { start, end, identifier }] of targets) {
+    if (!identifier) continue;
+    const nodes = document.createTreeWalker(compilerCode, NodeFilter.SHOW_TEXT);
+    let offset = 0;
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+      const next = offset + node.length;
+      if (offset <= start && end <= next) {
+        const highlight = document.createElement("mark");
+        highlight.className = "loop-token-error";
+        const range = document.createRange();
+        range.setStart(node, start - offset);
+        range.setEnd(node, end - offset);
+        range.surroundContents(highlight);
+        compilerStatus.textContent = `Selected ${identifier} on line ${line}.`;
+        return highlight;
+      }
+      offset = next;
+    }
+  }
+}
+
+feature.querySelector("#show-compiler-typo").addEventListener("click", () => {
+  const highlight = compilerCode.querySelector("mark") ?? highlightCompilerTarget();
+  if (!highlight) return;
+  window.getSelection()?.selectAllChildren(highlight);
+  highlight.scrollIntoView({ block: "nearest", inline: "nearest" });
+});
+
 const controls = [...feature.querySelectorAll(".example-controls [data-mode]")];
 const operator = feature.querySelector("#loop-operator");
 const access = feature.querySelector("#loop-access");

@@ -175,6 +175,7 @@ if (requestedExample) {
   editor.value = requestedExample.source;
   showSourceFile(exampleFile(requestedExample));
   form.elements.action.value = requestedExample.action;
+  if (requestedExample.diagnostic) setBundledCompilerError(requestedExample.diagnostic, editor.value);
 } else if (pastedHandoff) {
   editor.value = pastedHandoff.code;
   showSourceFile(pastedHandoff);
@@ -277,6 +278,14 @@ function showSourceFile(file) {
   if (!sourceFile) downloadName.value = file.name;
 }
 
+function setBundledCompilerError(diagnostic, code) {
+  bundledCompilerError = diagnostic;
+  compilerError.value = diagnostic ?? "";
+  compilerErrorSource = compilerError.value.trim() ? code : undefined;
+  validateCompilerError();
+  compilerErrorToggle.setAttribute("aria-expanded", String(diagnostic !== undefined));
+}
+
 function loadEditorSource(code, file, { restoring = false, action, diagnostic } = {}) {
   const changed = editor.value !== code;
   const replacingDiagnostic = diagnostic !== undefined && diagnostic !== compilerError.value;
@@ -286,11 +295,7 @@ function loadEditorSource(code, file, { restoring = false, action, diagnostic } 
   clearExplanationReturn();
   if (diagnostic !== undefined || changed || file.name !== sourceFile?.name || file.origin !== sourceFile?.origin ||
       file.lineEnding !== sourceFile?.lineEnding) {
-    bundledCompilerError = diagnostic;
-    compilerError.value = diagnostic ?? "";
-    compilerErrorSource = compilerError.value.trim() ? code : undefined;
-    validateCompilerError();
-    compilerErrorToggle.setAttribute("aria-expanded", String(diagnostic !== undefined));
+    setBundledCompilerError(diagnostic, code);
   }
   draftAttached = restoring;
   draftReplacementDeclined = false;

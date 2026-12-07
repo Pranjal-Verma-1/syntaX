@@ -1,10 +1,10 @@
-import { greetingExample, buggyLoop, originalMarks, fixedMarks } from "../public/java-examples.js";
+import { greetingExample, buggyLoop, originalMarks, fixedMarks, missingSymbolExample } from "../public/java-examples.js";
 
 const tokens = /\(double\)|\b\d+\b|"[^"\r\n]*"|<=|names\[i\]|\b(?:public|class|static|void|for|int|double|Main|String|main|println)\b/g;
 const keyword = /^(?:public|class|static|void|for|int)$/;
 const type = /^(?:Main|String|double)$/;
 
-function escapeHtml(text) {
+export function escapeHtml(text) {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
@@ -40,6 +40,7 @@ function highlightLine(line, trackLoop = false, extraAttributes = "") {
 export const highlightedJavaLoop = buggyLoop.source.split("\n").map((line) => highlightLine(line, true)).join("\n");
 export const highlightedMarks = originalMarks.statements.map((line) => highlightLine(line)).join("\n");
 export const highlightedFixedMarks = fixedMarks.statements.map((line) => highlightLine(line)).join("\n");
+export const highlightedMissingSymbol = missingSymbolExample.source.split("\n").map((line) => highlightLine(line)).join("\n");
 
 export const highlightedGreeting = greetingExample.source.split("\n").map((line) => {
   const printing = line.includes("System.out.println(");

@@ -643,6 +643,8 @@ h1 > span { color: var(--accent); }
   gap: .55rem;
   margin-top: clamp(1.05rem, 2.6vw, 1.75rem);
 }
+.feature-trace-controls { margin-top: .65rem; }
+.feature-trace-controls[hidden], .feature-editor .editor-body[hidden] { display: none; }
 .example-control {
   min-height: 2.75rem;
   padding-inline: 1rem;
@@ -673,6 +675,8 @@ h1 > span { color: var(--accent); }
   line-height: 1.2;
 }
 .feature-note p { font-size: .85rem; }
+.compiler-preview-output { margin-top: 0; }
+.compiler-preview-output pre { overflow-x: auto; user-select: text; }
 .sample-output #loop-output {
   display: inline;
   margin: 0;

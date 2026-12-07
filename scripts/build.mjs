@@ -2,10 +2,10 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { fixedMarks, originalMarks } from "../public/java-examples.js";
+import { fixedMarks, originalMarks, missingSymbolExample } from "../public/java-examples.js";
 import { marksExplanations } from "../public/marks-explanations.js";
 import { workspaceCodeLimit } from "../public/workspace-draft.js";
-import { highlightedGreeting, highlightedJavaLoop, highlightedMarks, highlightedFixedMarks } from "./java-highlight.mjs";
+import { escapeHtml, highlightedGreeting, highlightedJavaLoop, highlightedMarks, highlightedFixedMarks, highlightedMissingSymbol } from "./java-highlight.mjs";
 
 const root = new URL("../", import.meta.url);
 const compilerErrorLimit = 4_000;
@@ -34,6 +34,9 @@ for (const name of (await readdir(publicDir, { recursive: true, withFileTypes: t
 assets["/index.html"].text = assets["/index.html"].text
   .replace("<!--JAVA_GREETING_SOURCE-->", highlightedGreeting)
   .replace("<!--JAVA_LOOP_SOURCE-->", highlightedJavaLoop)
+  .replace("<!--MISSING_SYMBOL_SOURCE-->", highlightedMissingSymbol)
+  .replace("<!--MISSING_SYMBOL_DIAGNOSTIC-->", escapeHtml(missingSymbolExample.diagnostic))
+  .replace("<!--MISSING_SYMBOL_ID-->", missingSymbolExample.id)
   .replace("<!--MARKS_ORIGINAL_SOURCE-->", highlightedMarks)
   .replace("<!--MARKS_FIXED_SOURCE-->", highlightedFixedMarks);
 assets["/"] = assets["/index.html"];

@@ -70,12 +70,18 @@
       <div class="feature-heading">
         <div>
           <h2 id="feature-title">Find the line that breaks.</h2>
-          <p>This Java loop prints both names, then crashes. Step through it to see why.</p>
+          <p id="loop-description">This Java loop prints both names, then crashes. Step through it to see why.</p>
+          <p id="compiler-description" hidden>Java can’t find the variable this program tries to print.</p>
         </div>
         <img class="feature-mascot" src="assets/mascot-neutral.png" width="440" height="440" alt="">
       </div>
 
-      <div class="example-controls" role="group" aria-label="Java example controls">
+      <div class="example-controls feature-example-selector" role="group" aria-label="Choose a Java example">
+        <button class="button example-control" type="button" data-feature-example="array" aria-pressed="true" aria-controls="loop-preview">Array bounds</button>
+        <button class="button example-control" type="button" data-feature-example="compiler" aria-pressed="false" aria-controls="compiler-preview">Compiler error</button>
+      </div>
+
+      <div class="example-controls feature-trace-controls" id="loop-controls" role="group" aria-label="Java example controls">
         <button class="button example-control" type="button" data-mode="trace" aria-pressed="true">Trace the loop</button>
         <button class="button example-control" type="button" data-mode="bug" aria-pressed="false">Find the bug</button>
         <button class="button example-control" type="button" data-mode="fix" aria-pressed="false">See the fix</button>
@@ -87,7 +93,7 @@
           <span class="window-title">Java example</span>
           <span class="window-status"><i aria-hidden="true"></i> Interactive demo</span>
         </figcaption>
-        <div class="editor-body">
+        <div class="editor-body" id="loop-preview">
           <div class="editor-code">
             <div class="editor-tabbar"><span class="editor-tab"><span class="file-icon" aria-hidden="true">J</span> Main.java</span></div>
             <pre tabindex="0" aria-label="Interactive Main.java example"><code><!--JAVA_LOOP_SOURCE--></code></pre>
@@ -127,6 +133,26 @@
                 <label for="loop-link-url">Trace link</label>
                 <input id="loop-link-url" type="url" readonly>
               </div>
+            </div>
+          </aside>
+        </div>
+        <div class="editor-body" id="compiler-preview" hidden>
+          <div class="editor-code">
+            <div class="editor-tabbar"><span class="editor-tab"><span class="file-icon" aria-hidden="true">J</span> Marks.java</span></div>
+            <pre tabindex="0" aria-label="Marks.java compiler error example"><code id="compiler-preview-source"><!--MISSING_SYMBOL_SOURCE--></code></pre>
+            <div class="editor-statusbar"><span>Java</span><span>UTF-8</span></div>
+          </div>
+          <aside class="editor-note" aria-label="Compiler diagnostic">
+            <div class="note-bar"><span>Example compiler output</span></div>
+            <div class="note-content feature-note">
+              <div class="sample-output compiler-preview-output">
+                <pre id="compiler-preview-diagnostic" tabindex="0" aria-label="javac output"><!--MISSING_SYMBOL_DIAGNOSTIC--></pre>
+              </div>
+              <div class="loop-links">
+                <button class="button button-dark" id="show-compiler-typo" type="button">Show typo</button>
+                <a class="button example-control" id="compiler-workspace-link" href="/workspace?example=<!--MISSING_SYMBOL_ID-->">Try this in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
+              </div>
+              <p class="example-copy-status" id="compiler-preview-status" role="status"></p>
             </div>
           </aside>
         </div>

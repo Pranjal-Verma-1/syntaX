@@ -63,6 +63,7 @@ export const originalMarks = marksExample("marks-bug", "suggest-fix", false);
 export const fixedMarks = marksExample("marks-fix", "explain", true);
 
 export const missingSymbolExample = {
+  id: "missing-symbol",
   action: "suggest-fix",
   filename: "Marks.java",
   source: `public class Marks {
@@ -83,5 +84,5 @@ export const missingSymbolExample = {
 };
 
 export const javaExamples = new Map(
-  [buggyLoop, fixedLoop, originalMarks, fixedMarks].map((example) => [example.id, example]),
+  [buggyLoop, fixedLoop, originalMarks, fixedMarks, missingSymbolExample].map((example) => [example.id, example]),
 );
