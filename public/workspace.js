@@ -5,6 +5,7 @@ import { buggyLoop, fixedMarks, javaExamples, missingSymbolExample, originalMark
 import { consumeWorkspaceHandoff, readWorkspaceDraft, writeWorkspaceDraft } from "./workspace-draft.js";
 import { compilerLineTargets } from "./compiler-line-targets.js";
 import { isAnswerLanguage, readAnswerLanguage, saveAnswerLanguage } from "./answer-language.js";
+import { setupWorkspaceUpdate } from "./workspace-update.js";
 
 const form = document.querySelector("#workspace-form");
 const editor = form.elements.code;
@@ -74,6 +75,7 @@ const diagnosticChangedMessage = "Compiler error changed. Analyze again to apply
 let lastAnalysis;
 let pendingChangeExplanation;
 let pendingAnalysis;
+let workspaceUpdate;
 let displayedChangeExplanation;
 let explanationReturn;
 let selectionAnalysisBaseline;
@@ -320,26 +322,28 @@ function syncDraftPrompt() {
   draftQuestion.textContent = savedDraft ? `Restore ${savedDraft.name}?` : "";
 }
 
-function saveEditorDraft() {
+function saveEditorDraft({ forReload = false } = {}) {
   const code = editor.value;
-  if (!draftAttached && code === loadedSource) return;
+  if (!draftAttached && code === loadedSource && !(forReload && sourceFile?.origin === "import")) return true;
 
   const file = sourceFile ?? { name: draftFilename(), origin: "paste", lineEnding: "\n" };
   const next = code.trim() ? {
     code, name: file.name, origin: file.origin, lineEnding: file.lineEnding, baseline: documentBaseline,
   } : null;
   if (!draftAttached && savedDraft && !sameDraft(next, savedDraft)) {
-    if (draftReplacementDeclined) return;
+    if (draftReplacementDeclined) return false;
     if (!window.confirm(`Replace the saved draft ${savedDraft.name} with your current edits?`)) {
       draftReplacementDeclined = true;
       fileFeedback.textContent = "Your previous draft is kept. These edits aren’t saved.";
-      return;
+      return false;
     }
   }
 
   draftAttached = true;
-  if (writeWorkspaceDraft(next)) savedDraft = next;
+  const saved = writeWorkspaceDraft(next);
+  if (saved) savedDraft = next;
   syncDraftPrompt();
+  return saved;
 }
 
 function sameDraft(a, b) {
@@ -1042,6 +1046,7 @@ function bindFollowUp(container, suffix = "") {
     send.disabled = isOffline() || !current || Boolean(pending || pendingChangeExplanation) ||
       analyze.disabled || !question.value.trim() || retry.waiting;
     retry.label(retry.snapshot ? "Retry question" : "Send question");
+    workspaceUpdate?.sync();
   }
 
   function show(showPanel) {
@@ -1114,6 +1119,8 @@ function bindFollowUp(container, suffix = "") {
 
   return {
     sync,
+    get busy() { return Boolean(pending); },
+    get hasQuestion() { return Boolean(question.value); },
     reveal() { show(true); },
     cancel() {
       const hadRetry = retry.clear();
@@ -1165,6 +1172,7 @@ function syncAnalysisControls() {
   else explainSelection.removeAttribute("aria-disabled");
   stopAnalysis.hidden = !busy;
   syncAnalysisRetry();
+  workspaceUpdate?.sync();
 }
 
 function syncAnalysisRetry() {
@@ -1302,20 +1310,21 @@ window.addEventListener("online", syncConnection);
 window.addEventListener("pageshow", syncConnection);
 syncConnection();
 
-if ("serviceWorker" in navigator) {
-  const serviceWorkers = navigator.serviceWorker;
-  const workerPath = "/workspace-sw.js";
-  const cacheStatus = document.querySelector("#workspace-cache-status");
-  function showOfflineReady() {
-    if (serviceWorkers.controller?.scriptURL === new URL(workerPath, location.origin).href) {
-      cacheStatus.textContent = "Ready for offline reload.";
-    }
-  }
-  serviceWorkers.addEventListener("controllerchange", showOfflineReady);
-  showOfflineReady();
-  if (!isOffline()) {
-    serviceWorkers.register(workerPath, { scope: "/workspace" }).catch(() => {
-      // An unavailable cache leaves the online workspace usable.
-    });
-  }
-}
+workspaceUpdate = setupWorkspaceUpdate({
+  isBusy: () => Boolean(pendingAnalysis || pendingChangeExplanation || snippetFollowUp.busy || diffFollowUp.busy),
+  hasPageOnlyContent: () => Boolean(
+    compilerError.value || lastAnalysis || displayedChangeExplanation || snippetFollowUp.hasQuestion || diffFollowUp.hasQuestion
+  ),
+  saveDraft: () => saveEditorDraft({ forReload: true }),
+  lock(locked) {
+    form.inert = locked;
+    if (locked) fileChoice++;
+  },
+  reload() {
+    if (requestedExample && draftAttached) history.replaceState(history.state, "", location.pathname);
+    location.reload();
+  },
+  offerDownload() {
+    if (!downloadButton.disabled) downloadButton.focus();
+  },
+});
