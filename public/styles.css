@@ -1007,6 +1007,8 @@ h1 > span { color: var(--accent); }
 .request-control { margin-top: .85rem; }
 .request-control:disabled { opacity: .55; cursor: default; }
 .request-control[hidden] { display: none; }
+.workspace-connection-status { margin: 0 0 1rem; }
+.workspace-connection-status:empty { margin: 0; }
 .note-content .analysis-status { margin-top: .9rem; }
 .note-content .analysis-status:empty { display: none; }
 .note-content .analysis-status[data-error] { color: var(--accent-ink); }

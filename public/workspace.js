@@ -57,6 +57,9 @@ const selectionLabel = document.querySelector("#analysis-selection");
 const returnSelection = document.querySelector("#return-selection");
 const staleSelectionRange = document.querySelector("#stale-selection-range");
 const status = document.querySelector("#analysis-status");
+const connectionStatus = document.querySelector("#workspace-connection-status");
+const connectionError = "Couldn’t connect. Check your connection and try again.";
+const isOffline = () => navigator.onLine === false;
 const answer = document.querySelector("#analysis-answer");
 const answerSummary = document.querySelector("#analysis-summary");
 const stale = document.querySelector("#analysis-stale");
@@ -87,6 +90,7 @@ function createRequestRetry(button, sync, announceReady) {
   let snapshot;
   let deadline = 0;
   let timer;
+  let announceWhenReady = false;
   const remaining = () => Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 
   function tick() {
@@ -97,7 +101,6 @@ function createRequestRetry(button, sync, announceReady) {
       timer = setTimeout(tick, Math.max(1, (deadline - Date.now()) % 1000 || 1000));
     } else {
       deadline = 0;
-      announceReady();
     }
   }
 
@@ -105,6 +108,7 @@ function createRequestRetry(button, sync, announceReady) {
     const previous = snapshot;
     snapshot = undefined;
     deadline = 0;
+    announceWhenReady = false;
     clearTimeout(timer);
     return previous;
   }
@@ -121,6 +125,7 @@ function createRequestRetry(button, sync, announceReady) {
       if (response?.status === 429 && Number.isSafeInteger(seconds) && seconds > 0 &&
           seconds <= (8.64e15 - Date.now()) / 1000) {
         deadline = Date.now() + seconds * 1000;
+        announceWhenReady = true;
         timer = setTimeout(tick, 1000);
       }
     },
@@ -128,6 +133,10 @@ function createRequestRetry(button, sync, announceReady) {
       const seconds = remaining();
       const label = seconds ? `Retry in ${seconds}s` : ready;
       if (button.textContent !== label) button.textContent = label;
+      if (announceWhenReady && !seconds && !button.disabled && !button.hidden) {
+        announceWhenReady = false;
+        announceReady();
+      }
     },
   };
 }
@@ -420,7 +429,14 @@ function syncChanges() {
     revert: (group, index) => revertWorkspaceChange(baseline, source, group, index),
     explain: (group, index, button) => explainWorkspaceChange(baseline, source, group, index, button),
   });
+  syncChangeButtons();
   mountExplanationReturn();
+}
+
+function syncChangeButtons() {
+  for (const button of changesList.querySelectorAll("[data-explain-change]")) {
+    button.disabled = isOffline();
+  }
 }
 
 function focusNextChange(index) {
@@ -464,7 +480,7 @@ function syncChangeExplanation() {
 
 function syncChangeRetry() {
   retryChange.hidden = Boolean(pendingChangeExplanation) || !changeRetry.snapshot || !isCurrentChange(changeRetry.snapshot);
-  retryChange.disabled = changeRetry.waiting;
+  retryChange.disabled = isOffline() || changeRetry.waiting;
   changeRetry.label("Retry change explanation");
 }
 
@@ -488,7 +504,7 @@ function explainWorkspaceChange(baseline, source, { explanation, selection }, in
 }
 
 async function startChangeExplanation(snapshot, button) {
-  if (!isCurrentChange(snapshot)) return;
+  if (isOffline() || !isCurrentChange(snapshot)) return;
   const focusStop = document.activeElement === button;
   pendingChangeExplanation?.controller.abort();
   const request = { ...snapshot, controller: new AbortController() };
@@ -529,7 +545,7 @@ async function startChangeExplanation(snapshot, button) {
   } catch {
     if (pendingChangeExplanation === request && isCurrentChange(request)) {
       changeRetry.remember(snapshot);
-      setChangeExplanationStatus("Couldn’t explain this change. Try again.");
+      setChangeExplanationStatus(isOffline() ? "" : connectionError);
     }
   } finally {
     if (pendingChangeExplanation === request) {
@@ -954,7 +970,7 @@ form.addEventListener("submit", (event) => {
 });
 
 explainSelection.addEventListener("click", () => {
-  if (analyze.disabled || !selectedRange || selectedRange.code !== editor.value) return;
+  if (isOffline() || analyze.disabled || !selectedRange || selectedRange.code !== editor.value) return;
   preserveSelection();
   const { code, start, end } = selectedRange;
   form.elements.action.value = "explain";
@@ -1023,7 +1039,7 @@ function bindFollowUp(container, suffix = "") {
     question.readOnly = Boolean(pending) || complete;
     send.hidden = complete;
     stop.hidden = !pending;
-    send.disabled = !current || Boolean(pending || pendingChangeExplanation) ||
+    send.disabled = isOffline() || !current || Boolean(pending || pendingChangeExplanation) ||
       analyze.disabled || !question.value.trim() || retry.waiting;
     retry.label(retry.snapshot ? "Retry question" : "Send question");
   }
@@ -1083,7 +1099,7 @@ function bindFollowUp(container, suffix = "") {
     } catch {
       if (pending === request && target.isCurrent()) {
         retry.remember(submission);
-        status.textContent = "Couldn’t send your question. Try again.";
+        status.textContent = isOffline() ? "" : connectionError;
       }
     } finally {
       if (pending === request) {
@@ -1143,17 +1159,17 @@ function postAnalysis(submission, controller) {
 
 function syncAnalysisControls() {
   const busy = Boolean(pendingAnalysis);
-  analyze.disabled = busy;
+  analyze.disabled = busy || isOffline();
   analyze.textContent = busy ? "Analyzing…" : "Analyze code";
-  explainSelection.toggleAttribute("aria-disabled", busy);
-  if (busy) explainSelection.setAttribute("aria-disabled", "true");
+  if (busy || isOffline()) explainSelection.setAttribute("aria-disabled", "true");
+  else explainSelection.removeAttribute("aria-disabled");
   stopAnalysis.hidden = !busy;
   syncAnalysisRetry();
 }
 
 function syncAnalysisRetry() {
   retryAnalysis.hidden = Boolean(pendingAnalysis) || !analysisRetry.snapshot || !isCurrentAnalysisRetry(analysisRetry.snapshot);
-  retryAnalysis.disabled = analysisRetry.waiting;
+  retryAnalysis.disabled = isOffline() || analysisRetry.waiting;
   analysisRetry.label("Retry analysis");
 }
 
@@ -1181,7 +1197,7 @@ retryAnalysis.addEventListener("click", () => {
 });
 
 function runAnalysis(input) {
-  if (analyze.disabled) return;
+  if (isOffline() || analyze.disabled) return;
   if (acceptsCompilerError(input.action) && !compilerErrorIsStale() && !validateCompilerError()) {
     compilerErrorToggle.setAttribute("aria-expanded", "true");
     syncCompilerError();
@@ -1201,6 +1217,7 @@ function runAnalysis(input) {
 }
 
 async function startAnalysis(snapshot) {
+  if (isOffline()) return;
   const request = { ...snapshot, controller: new AbortController(), trigger: document.activeElement };
   const { baseline, submission, trigger } = request;
   pendingAnalysis = request;
@@ -1255,7 +1272,7 @@ async function startAnalysis(snapshot) {
   } catch {
     if (pendingAnalysis === request) {
       analysisRetry.remember(snapshot);
-      setStatus("Analysis couldn’t load. Try again in a moment. Your code is still in the editor.", true);
+      setStatus(isOffline() ? "" : connectionError, true);
     }
   } finally {
     if (pendingAnalysis === request) {
@@ -1270,3 +1287,17 @@ async function startAnalysis(snapshot) {
     }
   }
 }
+
+function syncConnection() {
+  const message = isOffline() ? "You’re offline. You can keep editing." : "";
+  if (connectionStatus.textContent !== message) connectionStatus.textContent = message;
+  syncAnalysisControls();
+  syncChangeRetry();
+  syncChangeButtons();
+  syncFollowUp();
+}
+
+window.addEventListener("offline", syncConnection);
+window.addEventListener("online", syncConnection);
+window.addEventListener("pageshow", syncConnection);
+syncConnection();

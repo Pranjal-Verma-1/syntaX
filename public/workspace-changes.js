@@ -173,6 +173,7 @@ export function renderWorkspaceChanges(list, groups, { revert, explain }) {
     explainButton.className = "load-example";
     explainButton.type = "button";
     explainButton.textContent = "Explain this change";
+    explainButton.dataset.explainChange = "";
     explainButton.setAttribute("aria-describedby", "workspace-changes-disclosure");
     explainButton.addEventListener("click", () => explain(group, index, explainButton));
     const actions = document.createElement("div");
