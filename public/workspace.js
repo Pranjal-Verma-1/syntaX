@@ -19,6 +19,8 @@ const changesDisclosure = document.querySelector("#workspace-changes-disclosure"
 const changeExplanationStatus = document.querySelector("#change-explanation-status");
 const changeExplanation = document.querySelector("#change-explanation");
 const changeExplanationTitle = document.querySelector("#change-explanation-title");
+const changeLocationText = document.querySelector("#change-explanation-location-text");
+const returnChangeLocation = document.querySelector("#return-change-location");
 const changeExplanationStale = document.querySelector("#change-explanation-stale");
 const changeExplanationSummary = document.querySelector("#change-explanation-summary");
 const changeExplanationBody = document.querySelector("#change-explanation-body");
@@ -363,7 +365,14 @@ function syncChangeExplanation() {
     setChangeExplanationStatus("");
   }
   if (displayedChangeExplanation) {
-    changeExplanationStale.hidden = isCurrentChange(displayedChangeExplanation);
+    const current = isCurrentChange(displayedChangeExplanation);
+    const { selection, location } = displayedChangeExplanation;
+    changeExplanationStale.hidden = current;
+    returnChangeLocation.hidden = !current;
+    returnChangeLocation.textContent = current ? (selection ? location : "View deleted lines") : "";
+    if (selection) returnChangeLocation.setAttribute("aria-label", "Return to changed code, " + location.replace("–", " to "));
+    else returnChangeLocation.removeAttribute("aria-label");
+    changeLocationText.textContent = !current || !selection ? location : "";
   }
   syncFollowUp();
 }
@@ -372,7 +381,7 @@ function changeLineLabel({ startLine, endLine }) {
   return startLine === endLine ? "line " + startLine : "lines " + startLine + "–" + endLine;
 }
 
-async function explainWorkspaceChange(baseline, source, { explanation }, index, button) {
+async function explainWorkspaceChange(baseline, source, { explanation, selection }, index, button) {
   const request = { baseline, source };
   if (!isCurrentChange(request)) {
     syncChanges();
@@ -400,8 +409,7 @@ async function explainWorkspaceChange(baseline, source, { explanation }, index, 
       return;
     }
 
-    displayedChangeExplanation = request;
-    changeExplanationTitle.textContent = filename + " · " + lines;
+    displayedChangeExplanation = { ...request, index, selection, location: filename + " · " + lines };
     changeExplanationSummary.textContent = typeof result.summary === "string" ? result.summary : "";
     changeExplanationSummary.hidden = !changeExplanationSummary.textContent;
     diffFollowUp.reset({
@@ -411,7 +419,7 @@ async function explainWorkspaceChange(baseline, source, { explanation }, index, 
     });
     renderAnalysisText(changeExplanationBody, result.explanation, false);
     changeExplanation.hidden = false;
-    changeExplanationStale.hidden = true;
+    syncChangeExplanation();
     placeholder.hidden = true;
     setChangeExplanationStatus("");
     if (document.activeElement === button) changeExplanationTitle.focus();
@@ -446,10 +454,32 @@ function revertWorkspaceChange(baseline, source, { start, end, replacement }, in
   focusNextChange(index);
 }
 
-viewChanges.addEventListener("click", () => {
-  changesPanel.hidden = !changesPanel.hidden;
-  viewChanges.setAttribute("aria-expanded", String(!changesPanel.hidden));
+function showWorkspaceChanges(show) {
+  changesPanel.hidden = !show;
+  viewChanges.setAttribute("aria-expanded", String(show));
   syncChanges();
+}
+
+viewChanges.addEventListener("click", () => showWorkspaceChanges(changesPanel.hidden));
+
+returnChangeLocation.addEventListener("click", () => {
+  const change = displayedChangeExplanation;
+  if (!change || !isCurrentChange(change)) {
+    syncChangeExplanation();
+    return;
+  }
+  if (change.selection) {
+    const { start, end } = change.selection;
+    revealEditorSelection(editor, start, end);
+    readSelection();
+    return;
+  }
+  showWorkspaceChanges(true);
+  const group = changesList.children[change.index];
+  if (group) {
+    group.focus({ preventScroll: true });
+    group.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+  }
 });
 
 function syncDownload() {

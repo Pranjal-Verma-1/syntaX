@@ -1194,7 +1194,11 @@ h1 > span { color: var(--accent); }
   background: var(--chrome);
 }
 .analysis-result .selection-label[hidden],
-.analysis-result #return-selection[hidden] { display: none; }
+.analysis-result #return-selection[hidden],
+.analysis-result #return-change-location[hidden] { display: none; }
+.change-explanation-location { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; overflow-wrap: anywhere; }
+.change-explanation-location #return-change-location { max-width: 100%; min-height: 2.75rem; text-align: start; }
+.workspace-change-group:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
 .selection-label { color: var(--muted); font-size: .78rem; }
 .selection-label button {
   min-height: 2rem;

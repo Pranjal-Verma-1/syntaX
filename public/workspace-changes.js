@@ -127,7 +127,10 @@ export function changedLineGroups(original, source) {
     for (; current < afterLine; current++) {
       changes.push({ kind: "added", line: current + 1, text: after[current] });
     }
-    groups.push({ changes, explanation, ...edit });
+    const selection = explanation.after.endLine >= explanation.after.startLine
+      ? { start: offsets[explanation.after.startLine - 1], end: offsets[afterLine - 1] + after[afterLine - 1].length }
+      : null;
+    groups.push({ changes, explanation, selection, ...edit });
     previous++;
     current++;
   }
@@ -153,6 +156,11 @@ export function renderWorkspaceChanges(list, groups, { revert, explain }) {
     const item = document.createElement("div");
     item.className = "workspace-change-group";
     item.setAttribute("role", "listitem");
+    item.tabIndex = -1;
+    if (!group.selection) {
+      const { startLine, endLine } = group.explanation.before;
+      item.setAttribute("aria-label", startLine === endLine ? `Deleted line ${startLine}` : `Deleted lines ${startLine} to ${endLine}`);
+    }
     const changes = document.createElement("ul");
     changes.append(...group.changes.map(changeLine));
     const button = document.createElement("button");

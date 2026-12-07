@@ -164,7 +164,10 @@
             <!--AI_SETUP-->
             <p class="analysis-status" id="change-explanation-status" role="status" hidden></p>
             <section class="analysis-result" id="change-explanation" aria-labelledby="change-explanation-title" aria-live="polite" hidden>
-              <h2 id="change-explanation-title" tabindex="-1"></h2>
+              <h2 class="change-explanation-location selection-label" id="change-explanation-title" tabindex="-1">
+                <span id="change-explanation-location-text"></span>
+                <button type="button" class="chip chip-accent" id="return-change-location" hidden></button>
+              </h2>
               <p class="chip chip-accent stale-label" id="change-explanation-stale" hidden>Explanation for an earlier version</p>
               <p id="change-explanation-summary" hidden></p>
               <div class="analysis-explanation" id="change-explanation-body"></div>
