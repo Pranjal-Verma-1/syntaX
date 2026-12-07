@@ -9,7 +9,7 @@ export function escapeHtml(text) {
   return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
-function highlightLine(line, trackLoop = false, extraAttributes = "", selected) {
+function highlightLine(line, trace = null, extraAttributes = "", selected) {
   let end = 0;
   let html = "";
   let lineAttributes = 'class="code-line"';
@@ -28,12 +28,19 @@ function highlightLine(line, trackLoop = false, extraAttributes = "", selected) 
       continue;
     }
     let attributes;
-    if (trackLoop && token === buggyLoop.operator) {
+    let displayed = token;
+    if (trace && token === buggyLoop.operator) {
       attributes = 'id="loop-operator"';
-      lineAttributes += ' id="loop-condition-line"';
-    } else if (trackLoop && token === "names[i]") {
-      attributes = 'id="loop-access"';
-      lineAttributes = 'class="code-line code-line-active" id="loop-print-line"';
+      if (trace.findingBug) attributes += ' class="loop-token-bug"';
+      if (trace.fixed) attributes += ' class="loop-token-fix"';
+      const active = trace.findingBug || (trace.fixed && trace.ended);
+      lineAttributes = `class="code-line${active ? " code-line-active" : ""}" id="loop-condition-line"`;
+      displayed = trace.example.operator;
+    } else if (trace && token === "names[i]") {
+      const error = trace.crashed && !trace.findingBug;
+      const active = !trace.findingBug && (!trace.ended || trace.crashed);
+      attributes = `id="loop-access"${error ? ' class="loop-token-error"' : ""}`;
+      lineAttributes = `class="code-line${active ? " code-line-active" : ""}" id="loop-print-line"`;
     } else if (token === "(double)") {
       attributes = 'class="loop-token-fix marks-cast"';
     } else if (/^\d/.test(token)) {
@@ -44,13 +51,15 @@ function highlightLine(line, trackLoop = false, extraAttributes = "", selected) 
       const style = keyword.test(token) ? "keyword" : type.test(token) ? "type" : "function";
       attributes = `class="syntax-${style}"`;
     }
-    html += escapeHtml(line.slice(end, match.index)) + `<span ${attributes}>${escapeHtml(token)}</span>`;
+    html += escapeHtml(line.slice(end, match.index)) + `<span ${attributes}>${escapeHtml(displayed)}</span>`;
     end = match.index + token.length;
   }
   return `<span ${lineAttributes}${extraAttributes}>${html}${escapeHtml(line.slice(end))}</span>`;
 }
 
-export const highlightedJavaLoop = buggyLoop.source.split("\n").map((line) => highlightLine(line, true)).join("\n");
+export function highlightedTrace(trace) {
+  return buggyLoop.source.split("\n").map((line) => highlightLine(line, trace)).join("\n");
+}
 export const highlightedMarks = originalMarks.statements.map((line) => highlightLine(line)).join("\n");
 export const highlightedFixedMarks = fixedMarks.statements.map((line) => highlightLine(line)).join("\n");
 export const highlightedMissingSymbol = missingSymbolExample.source.split("\n").map((line) => highlightLine(line)).join("\n");

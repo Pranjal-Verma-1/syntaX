@@ -347,9 +347,18 @@ function renderFeatureExample(html, params) {
   const compiler = !params.has("trace") && requested.length === 1 && Object.hasOwn(compilerPreview.sources, requested[0]);
   const state = compiler ? requested[0] : "original";
   const languages = params.getAll("lang");
-  const sharedLanguage = compiler && languages.length === 1 && Object.hasOwn(compilerPreview.explanations, languages[0])
+  const sharedLanguage = (compiler || params.has("trace")) && languages.length === 1 &&
+      Object.hasOwn(compilerPreview.explanations, languages[0])
     ? languages[0] : "";
   const language = sharedLanguage || "en";
+  const traceId = params.get("trace");
+  const trace = Object.hasOwn(tracePreview.states, traceId) ? tracePreview.states[traceId] : tracePreview.states.first;
+  const traceCopy = trace.copy[language];
+  const lastStep = tracePreview.names.length;
+  const current = (index) => index === trace.step ? ' aria-current="true"' : "";
+  const cells = tracePreview.names.map((name, index) =>
+    `<div class="loop-cell" data-loop-cell${current(index)}><span>[${index}]</span><strong>${name}</strong></div>`)
+    .join("") + `<div class="loop-cell loop-cell-missing" data-loop-cell${current(lastStep)}>No element at [${lastStep}]</div>`;
   const fixed = state === "fixed";
   const example = fixed ? compilerPreview.fixed : compilerPreview.original;
   const share = `<div id="feature-share">
@@ -380,6 +389,25 @@ function renderFeatureExample(html, params) {
     WORKSPACE_LINK: `/workspace?example=${example.id}&amp;language=${language}`,
     ARRAY_SHARE: compiler ? "" : share,
     COMPILER_SHARE: compiler ? share : "",
+    TRACE_CRASH_CLASS: trace.crashed && !trace.findingBug ? " loop-crashed" : "",
+    TRACE_PRESSED: String(trace.mode === "trace"),
+    BUG_PRESSED: String(trace.findingBug),
+    FIX_PRESSED: String(trace.fixed),
+    TRACE_SOURCE: trace.source,
+    TRACE_CONTEXT: traceCopy.context,
+    TRACE_TITLE: traceCopy.title,
+    TRACE_TEXT: traceCopy.text,
+    TRACE_INDEX: trace.step,
+    TRACE_CELL_STATE: trace.cellState,
+    TRACE_CELLS: cells,
+    TRACE_OUTPUT_LABEL: trace.fixed && trace.ended ? "Successful output" : "Output",
+    TRACE_OUTPUT: trace.output,
+    TRACE_HIDE_ERROR: trace.crashed ? "" : " hidden",
+    TRACE_ERROR: trace.crashed ? tracePreview.exception : "",
+    TRACE_HIDE_ACTIONS: trace.findingBug ? " hidden" : "",
+    TRACE_STEP_BUTTON: trace.ended ? "Replay loop" : "Next iteration",
+    TRACE_PROGRESS: `Step ${trace.step + 1} of ${lastStep + 1}`,
+    TRACE_WORKSPACE_LINK: `/workspace?example=${trace.exampleId}&amp;language=${language}`,
   };
   return html.replace(/<!--FEATURE_([A-Z_]+)-->/g, (_, name) => values[name]);
 }
@@ -388,7 +416,8 @@ function renderMarksPreview(html, params) {
   const requestedExample = params.get("example");
   const example = Object.hasOwn(marksPreview.examples, requestedExample)
     ? requestedExample : marksPreview.defaultExample;
-  const requestedLanguage = params.has("compiler") && !params.has("example") ? null : params.get("lang");
+  const featureLink = params.has("compiler") || params.has("trace");
+  const requestedLanguage = featureLink && !params.has("example") ? null : params.get("lang");
   const sharedLanguage = Object.hasOwn(marksPreview.explanations, requestedLanguage) ? requestedLanguage : "";
   const language = sharedLanguage || "en";
   const { source, output, fixed } = marksPreview.examples[example];

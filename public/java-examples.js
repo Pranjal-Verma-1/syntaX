@@ -21,9 +21,10 @@ function loopExample(id, operator, action) {
     operator,
     action,
     filename: "Main.java",
+    names: greetingNames,
     source: `public class Main {
   public static void main(String[] args) {
-    String[] names = {"Ada", "Linus"};
+    String[] names = {${greetingNames.map((name) => JSON.stringify(name)).join(", ")}};
     for (int i = 0;
          i ${operator} names.length; i++) {
       System.out.println(names[i]);

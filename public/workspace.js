@@ -1,7 +1,7 @@
 import { enableCodeSearch } from "./workspace-code-search.js";
 import { changedLineGroups, renderWorkspaceChanges } from "./workspace-changes.js";
 import { describeRange, enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
-import { buggyLoop, fixedMarks, fixedSymbolExample, javaExamples, missingSymbolExample, originalMarks } from "./java-examples.js";
+import { buggyLoop, javaExamples, missingSymbolExample, originalMarks } from "./java-examples.js";
 import { consumeWorkspaceHandoff, readWorkspaceDraft, writeWorkspaceDraft } from "./workspace-draft.js";
 import { compilerLineTargets } from "./compiler-line-targets.js";
 import { isAnswerLanguage, readAnswerLanguage, saveAnswerLanguage } from "./answer-language.js";
@@ -165,8 +165,7 @@ const params = new URLSearchParams(window.location.search);
 const requestedExample = javaExamples.get(params.get("example"));
 const linkedLanguage = params.get("language");
 answerLanguage.value = readAnswerLanguage() ?? "en";
-if ([originalMarks, fixedMarks, missingSymbolExample, fixedSymbolExample].includes(requestedExample) &&
-    isAnswerLanguage(linkedLanguage)) {
+if (requestedExample && isAnswerLanguage(linkedLanguage)) {
   answerLanguage.value = linkedLanguage;
 }
 answerLanguage.addEventListener("change", () => saveAnswerLanguage(answerLanguage.value));

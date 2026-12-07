@@ -1,13 +1,14 @@
-import { buggyLoop, fixedLoop, missingSymbolExample, fixedSymbolExample } from "./java-examples.js";
+import { missingSymbolExample, fixedSymbolExample } from "./java-examples.js";
 import { compilerLineTargets } from "./compiler-line-targets.js";
 import { bindCopyExampleLink, homepageLink } from "./copy-example-link.js";
 import { bindPreviewLanguage } from "./answer-language.js";
 import { compilerExplanations } from "./compiler-explanations.js";
+import { lastTraceStep, traceException, traceExplanation, traceIterations, traceStates, traceView } from "./array-trace.js";
 
 const feature = document.querySelector("#features");
 const exampleButtons = [...feature.querySelectorAll("[data-feature-example]")];
 const arrayView = ["#loop-description", "#loop-controls", "#loop-preview"].map((id) => feature.querySelector(id));
-const compilerView = ["#compiler-description", "#compiler-language-control", "#compiler-preview"]
+const compilerView = ["#compiler-description", "#compiler-preview"]
   .map((id) => feature.querySelector(id));
 const compilerCode = feature.querySelector("#compiler-preview-source");
 const compilerDiagnostic = feature.querySelector("#compiler-preview-diagnostic");
@@ -17,7 +18,7 @@ const showCompilerTypo = feature.querySelector("#show-compiler-typo");
 const toggleCompilerFix = feature.querySelector("#toggle-compiler-fix");
 const compilerWorkspaceLink = feature.querySelector("#compiler-workspace-link");
 const compilerDescription = feature.querySelector("#compiler-description");
-const compilerLanguage = feature.querySelector("#compiler-language");
+const featureLanguage = feature.querySelector("#feature-language");
 const shareControl = feature.querySelector("#feature-share");
 const copyButton = feature.querySelector("#loop-copy-link");
 const shareLabel = feature.querySelector("label[for='loop-link-url']");
@@ -76,12 +77,11 @@ function selectCompilerTarget(scroll = true) {
 }
 
 function updateCompilerExplanation() {
-  const language = compilerLanguage.value;
+  const language = featureLanguage.value;
   const example = compilerState === "fixed" ? fixedSymbolExample : missingSymbolExample;
   compilerDescription.lang = language === "hinglish" ? "hi-Latn" : "en";
   compilerDescription.innerHTML = compilerExplanations[language][compilerState];
-  const params = new URLSearchParams({ example: example.id, language });
-  compilerWorkspaceLink.href = `/workspace?${params}`;
+  compilerWorkspaceLink.href = featureWorkspaceLink(example.id);
   resetCopy();
 }
 
@@ -147,27 +147,11 @@ const array = feature.querySelector(".loop-array");
 const pointer = array.querySelector(".loop-pointer");
 const cells = [...array.querySelectorAll("[data-loop-cell]")];
 
-const names = [...feature.querySelectorAll("[data-loop-name]")]
-  .map((literal) => JSON.parse(literal.textContent));
-const lastStep = names.length;
-const exception = "ArrayIndexOutOfBoundsException";
-
-names.forEach((name, index) => {
-  cells[index].querySelector("strong").textContent = name;
-});
-
-const iterations = ["first", "second", "crash"];
-const sharedStates = new Map([
-  ...iterations.map((id, step) => [id, { mode: "trace", step }]),
-  ["bug", { mode: "bug", step: lastStep }],
-  ["fix", { mode: "fix", step: lastStep }],
-]);
 const incomingTrace = new URLSearchParams(window.location.search).get("trace");
-const defaultTrace = sharedStates.get("first");
 // Restore the ordinary demo after a workspace round trip. Explicit links always win.
 const initialTrace = incomingTrace === null
-  ? history.state?.javaTrace ?? defaultTrace
-  : sharedStates.get(incomingTrace) ?? defaultTrace;
+  ? history.state?.javaTrace ?? traceStates.first
+  : Object.hasOwn(traceStates, incomingTrace) ? traceStates[incomingTrace] : traceStates.first;
 let { mode, step } = initialTrace;
 const resetCopy = bindCopyExampleLink(
   copyButton,
@@ -175,31 +159,44 @@ const resetCopy = bindCopyExampleLink(
   feature.querySelector("#loop-link-fallback"),
   feature.querySelector("#loop-link-url"),
   () => homepageLink(feature.id, compilerActive
-    ? { compiler: compilerState, lang: compilerLanguage.value } : { trace: mode === "trace" ? iterations[step] : mode }),
+    ? { compiler: compilerState, lang: featureLanguage.value }
+    : { trace: mode === "trace" ? traceIterations[step] : mode, lang: featureLanguage.value }),
 );
+
+function featureWorkspaceLink(example) {
+  const params = new URLSearchParams({ example, language: featureLanguage.value });
+  return `/workspace?${params}`;
+}
+
+function updateTraceExplanation(view = traceView(mode, step)) {
+  const language = featureLanguage.value;
+  const copy = traceExplanation(view, language);
+  const lang = language === "hinglish" ? "hi-Latn" : "en";
+  for (const element of [title, context, explanation]) element.lang = lang;
+  context.textContent = copy.context;
+  title.textContent = copy.title;
+  explanation.textContent = copy.text;
+  workspaceLink.href = featureWorkspaceLink(view.example.id);
+}
 
 function render() {
   resetCopy();
-  const findingBug = mode === "bug";
-  const fixed = mode === "fix";
-  const ended = step === lastStep;
-  const crashed = ended && !fixed;
+  const view = traceView(mode, step);
+  const { findingBug, fixed, ended, crashed, example } = view;
 
   for (const control of controls) {
     control.setAttribute("aria-pressed", String(control.dataset.mode === mode));
   }
 
   array.dataset.index = String(step);
-  array.dataset.state = ended ? (crashed ? "error" : "stopped") : "reading";
+  array.dataset.state = view.cellState;
   pointer.textContent = `i = ${step}`;
   cells.forEach((cell, index) => {
     if (index === step) cell.setAttribute("aria-current", "true");
     else cell.removeAttribute("aria-current");
   });
 
-  const example = fixed ? fixedLoop : buggyLoop;
   operator.textContent = example.operator;
-  workspaceLink.href = `/workspace?example=${example.id}`;
   operator.classList.toggle("loop-token-bug", findingBug);
   operator.classList.toggle("loop-token-fix", fixed);
   access.classList.toggle("loop-token-error", crashed && !findingBug);
@@ -207,29 +204,15 @@ function render() {
   conditionLine.classList.toggle("code-line-active", findingBug || (fixed && ended));
   feature.classList.toggle("loop-crashed", crashed && !findingBug);
 
-  if (findingBug) {
-    context.textContent = `Off-by-one error · i = ${step}`;
-    title.textContent = "The loop goes one step too far";
-    explanation.textContent = "An array of length 2 has valid indices 0 and 1. The <= condition allows i = 2, so the names[i] access on that iteration throws.";
-  } else if (fixed && ended) {
-    context.textContent = `Corrected condition · i = ${step}`;
-    title.textContent = `${step} < ${lastStep} is false. Loop ends.`;
-    explanation.textContent = `Both names printed successfully. Java never reads names[${step}].`;
-  } else {
-    context.textContent = `Iteration ${step + 1} · i = ${step}`;
-    title.textContent = crashed ? "The array access throws" : `Printing ${names[step]}`;
-    explanation.textContent = crashed
-      ? `${step} <= ${lastStep} is true. Java tries names[${step}], which is outside the array, and throws before printing a third name.`
-      : `The condition is true. Java reads names[${step}] and prints ${names[step]}.`;
-  }
+  updateTraceExplanation(view);
 
   outputLabel.textContent = fixed && ended ? "Successful output" : "Output";
-  output.textContent = names.slice(0, step + 1).join("\n");
-  error.textContent = crashed ? exception : "";
+  output.textContent = view.output;
+  error.textContent = crashed ? traceException : "";
   error.hidden = !crashed;
   actions.hidden = findingBug;
   stepButton.textContent = ended ? "Replay loop" : "Next iteration";
-  progress.textContent = `Step ${step + 1} of ${lastStep + 1}`;
+  progress.textContent = `Step ${step + 1} of ${lastTraceStep + 1}`;
 }
 
 workspaceLink.addEventListener("click", () => {
@@ -240,16 +223,19 @@ for (const control of controls) {
   control.addEventListener("click", () => {
     if (control.dataset.mode === mode) return;
     mode = control.dataset.mode;
-    step = mode === "trace" ? 0 : lastStep;
+    step = mode === "trace" ? 0 : lastTraceStep;
     render();
   });
 }
 
 stepButton.addEventListener("click", () => {
-  step = step === lastStep ? 0 : step + 1;
+  step = step === lastTraceStep ? 0 : step + 1;
   render();
 });
 
 render();
-bindPreviewLanguage(compilerLanguage, Boolean(feature.dataset.sharedLanguage), updateCompilerExplanation);
+bindPreviewLanguage(featureLanguage, Boolean(feature.dataset.sharedLanguage), () => {
+  updateCompilerExplanation();
+  updateTraceExplanation();
+});
 if (compilerActive && compilerState === "typo") selectCompilerTarget(false);

@@ -66,21 +66,21 @@
       </figure>
     </section>
 
-    <section class="feature shell surface" id="features" aria-labelledby="feature-title" data-compiler-state="<!--FEATURE_STATE-->" data-shared-language="<!--FEATURE_SHARED_LANGUAGE-->">
+    <section class="feature shell surface<!--FEATURE_TRACE_CRASH_CLASS-->" id="features" aria-labelledby="feature-title" data-compiler-state="<!--FEATURE_STATE-->" data-shared-language="<!--FEATURE_SHARED_LANGUAGE-->">
       <div class="feature-heading">
         <div>
           <h2 id="feature-title">Find the line that breaks.</h2>
           <p id="loop-description"<!--FEATURE_HIDE_ARRAY-->>This Java loop prints both names, then crashes. Step through it to see why.</p>
           <p id="compiler-description" lang="<!--FEATURE_DESCRIPTION_LANG-->" aria-live="polite"<!--FEATURE_HIDE_COMPILER-->><!--FEATURE_DESCRIPTION--></p>
-          <div class="answer-language compiler-language" id="compiler-language-control"<!--FEATURE_HIDE_COMPILER-->>
-            <label for="compiler-language">Answer language</label>
+          <div class="answer-language feature-language">
+            <label for="feature-language">Answer language</label>
             <span class="answer-language-select">
-              <select id="compiler-language" aria-describedby="compiler-language-description">
+              <select id="feature-language" aria-describedby="feature-language-description">
                 <option value="en">English</option>
                 <option value="hinglish"<!--FEATURE_HINGLISH_SELECTED-->>Hinglish</option>
               </select>
             </span>
-            <span id="compiler-language-description" hidden>Hinglish is Hindi in Roman script. This choice also applies when you open the example in the workspace.</span>
+            <span id="feature-language-description" hidden>Hinglish is Hindi in Roman script. This choice also applies when you open the example in the workspace.</span>
           </div>
         </div>
         <img class="feature-mascot" src="assets/mascot-neutral.png" width="440" height="440" alt="">
@@ -92,9 +92,9 @@
       </div>
 
       <div class="example-controls feature-trace-controls" id="loop-controls" role="group" aria-label="Java example controls"<!--FEATURE_HIDE_ARRAY-->>
-        <button class="button example-control" type="button" data-mode="trace" aria-pressed="true">Trace the loop</button>
-        <button class="button example-control" type="button" data-mode="bug" aria-pressed="false">Find the bug</button>
-        <button class="button example-control" type="button" data-mode="fix" aria-pressed="false">See the fix</button>
+        <button class="button example-control" type="button" data-mode="trace" aria-pressed="<!--FEATURE_TRACE_PRESSED-->">Trace the loop</button>
+        <button class="button example-control" type="button" data-mode="bug" aria-pressed="<!--FEATURE_BUG_PRESSED-->">Find the bug</button>
+        <button class="button example-control" type="button" data-mode="fix" aria-pressed="<!--FEATURE_FIX_PRESSED-->">See the fix</button>
       </div>
 
       <figure class="editor feature-editor" aria-labelledby="feature-editor-caption">
@@ -106,36 +106,34 @@
         <div class="editor-body" id="loop-preview"<!--FEATURE_HIDE_ARRAY-->>
           <div class="editor-code">
             <div class="editor-tabbar"><span class="editor-tab"><span class="file-icon" aria-hidden="true">J</span> Main.java</span></div>
-            <pre tabindex="0" aria-label="Interactive Main.java example"><code><!--JAVA_LOOP_SOURCE--></code></pre>
+            <pre tabindex="0" aria-label="Interactive Main.java example"><code><!--FEATURE_TRACE_SOURCE--></code></pre>
             <div class="editor-statusbar"><span>Java</span><span>UTF-8</span></div>
           </div>
           <aside class="editor-note" aria-label="Java example explanation">
             <div class="note-bar"><img src="assets/app-icon.svg" width="23" height="23" alt=""><span>syntaX assistant</span></div>
             <div class="note-content feature-note">
               <div role="status" aria-atomic="true">
-                <span class="chip chip-accent" id="loop-context">Iteration 1 · i = 0</span>
-                <h3 id="loop-title">Printing Ada</h3>
-                <p id="loop-explanation">The condition is true. Java reads names[0] and prints Ada.</p>
-                <div class="loop-array" aria-label="names array" data-index="0" data-state="reading">
+                <span class="chip chip-accent" id="loop-context" lang="<!--FEATURE_DESCRIPTION_LANG-->"><!--FEATURE_TRACE_CONTEXT--></span>
+                <h3 id="loop-title" lang="<!--FEATURE_DESCRIPTION_LANG-->"><!--FEATURE_TRACE_TITLE--></h3>
+                <p id="loop-explanation" lang="<!--FEATURE_DESCRIPTION_LANG-->"><!--FEATURE_TRACE_TEXT--></p>
+                <div class="loop-array" aria-label="names array" data-index="<!--FEATURE_TRACE_INDEX-->" data-state="<!--FEATURE_TRACE_CELL_STATE-->">
                   <span class="loop-array-label">names</span>
                   <div class="loop-array-track">
-                    <span class="loop-pointer" aria-hidden="true">i = 0</span>
-                    <div class="loop-cell" data-loop-cell aria-current="true"><span>[0]</span><strong>Ada</strong></div>
-                    <div class="loop-cell" data-loop-cell><span>[1]</span><strong>Linus</strong></div>
-                    <div class="loop-cell loop-cell-missing" data-loop-cell>No element at [2]</div>
+                    <span class="loop-pointer" aria-hidden="true">i = <!--FEATURE_TRACE_INDEX--></span>
+                    <!--FEATURE_TRACE_CELLS-->
                   </div>
                 </div>
                 <div class="sample-output loop-output">
-                  <span id="loop-output-label">Output</span>
-                  <pre><span id="loop-output">Ada</span><span class="loop-error" id="loop-error" hidden></span></pre>
+                  <span id="loop-output-label"><!--FEATURE_TRACE_OUTPUT_LABEL--></span>
+                  <pre><span id="loop-output"><!--FEATURE_TRACE_OUTPUT--></span><span class="loop-error" id="loop-error"<!--FEATURE_TRACE_HIDE_ERROR-->><!--FEATURE_TRACE_ERROR--></span></pre>
                 </div>
               </div>
-              <div class="loop-actions" id="loop-actions">
-                <button class="button button-dark" id="loop-step" type="button">Next iteration</button>
-                <span id="loop-progress">Step 1 of 3</span>
+              <div class="loop-actions" id="loop-actions"<!--FEATURE_TRACE_HIDE_ACTIONS-->>
+                <button class="button button-dark" id="loop-step" type="button"><!--FEATURE_TRACE_STEP_BUTTON--></button>
+                <span id="loop-progress"><!--FEATURE_TRACE_PROGRESS--></span>
               </div>
               <div class="loop-links">
-                <a class="button example-control" id="loop-workspace-link" href="/workspace?example=loop-bug">Try this in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
+                <a class="button example-control" id="loop-workspace-link" href="<!--FEATURE_TRACE_WORKSPACE_LINK-->">Try this in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
                 <div class="feature-share-slot" id="array-share-slot"><!--FEATURE_ARRAY_SHARE--></div>
               </div>
             </div>

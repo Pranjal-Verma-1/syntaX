@@ -5,9 +5,10 @@ import { fileURLToPath } from "node:url";
 import { fixedMarks, originalMarks, missingSymbolExample, fixedSymbolExample } from "../public/java-examples.js";
 import { marksExplanations } from "../public/marks-explanations.js";
 import { compilerExplanations } from "../public/compiler-explanations.js";
+import { traceException, traceExplanation, traceNames, traceStates, traceView } from "../public/array-trace.js";
 import { workspaceCodeLimit } from "../public/workspace-draft.js";
 import {
-  escapeHtml, highlightedGreeting, highlightedJavaLoop, highlightedMarks, highlightedFixedMarks,
+  escapeHtml, highlightedGreeting, highlightedTrace, highlightedMarks, highlightedFixedMarks,
   highlightedMissingSymbol, highlightedSelectedSymbol, highlightedFixedSymbol,
 } from "./java-highlight.mjs";
 
@@ -37,7 +38,6 @@ for (const name of (await readdir(publicDir, { recursive: true, withFileTypes: t
 }
 assets["/index.html"].text = assets["/index.html"].text
   .replace("<!--JAVA_GREETING_SOURCE-->", highlightedGreeting)
-  .replace("<!--JAVA_LOOP_SOURCE-->", highlightedJavaLoop)
   .replace("<!--MARKS_ORIGINAL_SOURCE-->", highlightedMarks)
   .replace("<!--MARKS_FIXED_SOURCE-->", highlightedFixedMarks);
 assets["/"] = assets["/index.html"];
@@ -78,6 +78,22 @@ offlineWorker.text = offlineWorker.text
   .replace('"__WORKSPACE_OFFLINE_ASSETS__"', JSON.stringify(workspaceAssets));
 
 const worker = await readFile(new URL("worker/index.js", root), "utf8");
+const tracePreview = {
+  names: traceNames.map(escapeHtml),
+  exception: traceException,
+  states: Object.fromEntries(Object.entries(traceStates).map(([id, { mode, step }]) => {
+    const { example, ...view } = traceView(mode, step);
+    const copy = (language) => Object.fromEntries(Object.entries(traceExplanation(view, language))
+      .map(([key, text]) => [key, escapeHtml(text)]));
+    return [id, {
+      ...view,
+      output: escapeHtml(view.output),
+      exampleId: example.id,
+      source: highlightedTrace({ ...view, example }),
+      copy: { en: copy("en"), hinglish: copy("hinglish") },
+    }];
+  })),
+};
 const compilerPreview = {
   explanations: compilerExplanations,
   sources: {
@@ -106,6 +122,6 @@ const manifest = await readFile(new URL(".openai/hosting.json", root));
 await mkdir(new URL("dist/server/", root), { recursive: true });
 await mkdir(new URL("dist/.openai/", root), { recursive: true });
 await Promise.all([
-  writeFile(new URL("dist/server/index.js", root), `const assets = ${JSON.stringify(assets)};\nconst marksPreview = ${JSON.stringify(marksPreview)};\nconst compilerPreview = ${JSON.stringify(compilerPreview)};\nconst maxCodeLength = ${workspaceCodeLimit};\nconst maxCompilerErrorLength = ${compilerErrorLimit};\n${worker}`),
+  writeFile(new URL("dist/server/index.js", root), `const assets = ${JSON.stringify(assets)};\nconst marksPreview = ${JSON.stringify(marksPreview)};\nconst compilerPreview = ${JSON.stringify(compilerPreview)};\nconst tracePreview = ${JSON.stringify(tracePreview)};\nconst maxCodeLength = ${workspaceCodeLimit};\nconst maxCompilerErrorLength = ${compilerErrorLimit};\n${worker}`),
   writeFile(new URL("dist/.openai/hosting.json", root), manifest),
 ]);
