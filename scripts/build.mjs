@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,6 +44,34 @@ assets["/workspace.html"].text = assets["/workspace.html"].text
 assets["/workspace.html"].workspace = true;
 assets["/workspace"] = assets["/workspace.html"];
 assets["/workspace/"] = assets["/workspace.html"];
+
+const workspaceAssets = [
+  "/workspace", "/styles.css", "/assets/app-icon.svg", "/assets/manrope-latin.woff2",
+];
+const workspaceModules = new Set();
+function collectWorkspaceModule(path) {
+  if (workspaceModules.has(path)) return;
+  const module = assets[path];
+  if (!module?.text) throw new Error("Missing workspace module " + path);
+  workspaceModules.add(path);
+  for (const [, dependency] of module.text.matchAll(/^\s*(?:import|export)\b[^"';]*?from\s*["'](\.\.?\/[^"']+)["']/gm)) {
+    collectWorkspaceModule(new URL(dependency, "https://workspace.invalid" + path).pathname);
+  }
+}
+collectWorkspaceModule("/workspace.js");
+workspaceAssets.push(...workspaceModules);
+
+const offlineWorker = assets["/workspace-sw.js"];
+const versionHash = createHash("sha256").update(offlineWorker.text);
+for (const path of workspaceAssets) {
+  if (!assets[path]) throw new Error("Missing offline workspace asset " + path);
+  versionHash.update(JSON.stringify([path, assets[path]]));
+}
+const offlineVersion = versionHash.digest("hex").slice(0, 24);
+for (const path of workspaceAssets) assets[path].offlineVersion = offlineVersion;
+offlineWorker.text = offlineWorker.text
+  .replace("__WORKSPACE_OFFLINE_VERSION__", offlineVersion)
+  .replace('"__WORKSPACE_OFFLINE_ASSETS__"', JSON.stringify(workspaceAssets));
 
 const worker = await readFile(new URL("worker/index.js", root), "utf8");
 const marksPreview = {

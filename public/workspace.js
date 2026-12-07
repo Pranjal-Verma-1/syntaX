@@ -1301,3 +1301,21 @@ window.addEventListener("offline", syncConnection);
 window.addEventListener("online", syncConnection);
 window.addEventListener("pageshow", syncConnection);
 syncConnection();
+
+if ("serviceWorker" in navigator) {
+  const serviceWorkers = navigator.serviceWorker;
+  const workerPath = "/workspace-sw.js";
+  const cacheStatus = document.querySelector("#workspace-cache-status");
+  function showOfflineReady() {
+    if (serviceWorkers.controller?.scriptURL === new URL(workerPath, location.origin).href) {
+      cacheStatus.textContent = "Ready for offline reload.";
+    }
+  }
+  serviceWorkers.addEventListener("controllerchange", showOfflineReady);
+  showOfflineReady();
+  if (!isOffline()) {
+    serviceWorkers.register(workerPath, { scope: "/workspace" }).catch(() => {
+      // An unavailable cache leaves the online workspace usable.
+    });
+  }
+}

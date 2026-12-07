@@ -391,6 +391,7 @@ export default {
         "Content-Type": file.mime,
         "Cache-Control": file.workspace ? "no-store" : "no-cache",
         "X-Content-Type-Options": "nosniff",
+        ...(file.offlineVersion ? { "X-SyntaX-Workspace-Version": file.offlineVersion } : {}),
       },
     });
   },
