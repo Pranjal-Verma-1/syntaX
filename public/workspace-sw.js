@@ -35,12 +35,13 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data !== "activate-workspace-update" || !event.ports[0] ||
+  const activate = event.data === "activate-workspace-update";
+  if ((!activate && event.data !== "check-workspace-update") || !event.ports[0] ||
       event.source?.type !== "window" || !workspacePages.has(new URL(event.source.url).pathname)) return;
-  event.waitUntil(activateOnRequest(event.source.id, event.ports[0]));
+  event.waitUntil(handleUpdateRequest(event.source.id, event.ports[0], activate));
 });
 
-async function activateOnRequest(requester, reply) {
+async function handleUpdateRequest(requester, reply, activate) {
   try {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     if (!windows.some((client) => client.id === requester && workspacePages.has(new URL(client.url).pathname))) {
@@ -51,7 +52,8 @@ async function activateOnRequest(requester, reply) {
       reply.postMessage("other-tabs");
       return;
     }
-    await self.skipWaiting();
+    if (activate) await self.skipWaiting();
+    else reply.postMessage("clear");
   } catch {
     reply.postMessage("unavailable");
   }

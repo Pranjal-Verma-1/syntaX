@@ -11,19 +11,72 @@ export function setupWorkspaceUpdate({ isBusy, hasPageOnlyContent, saveDraft, lo
   let checking = false;
   let activation;
   let message = "";
+  let candidate;
+  let eligibility;
+  let probe;
+  let fallback;
 
   function sync() {
     const controlled = workers.controller?.scriptURL === new URL(workerPath, location.origin).href;
-    const waiting = controlled && registration?.waiting?.state === "installed";
+    const waiting = controlled && registration?.waiting?.state === "installed" ? registration.waiting : undefined;
+    if (waiting !== candidate) {
+      cancelProbe();
+      candidate = waiting;
+      eligibility = undefined;
+      message = "";
+      recheckTabs();
+    }
+    const blocked = eligibility === "other-tabs";
     const busy = isBusy();
     const readiness = controlled ? "Ready for offline reload." : "";
     if (cacheStatus.textContent !== readiness) cacheStatus.textContent = readiness;
     button.hidden = !waiting;
-    button.disabled = busy || Boolean(activation);
+    button.disabled = busy || Boolean(activation) || !eligibility || blocked;
     const feedback = activation ? "Updating workspace…"
+      : waiting && blocked ? "Close the other workspace tab to update"
       : waiting && busy ? "Update ready. Stop or finish the current request to update."
-      : waiting ? message || "Update ready" : "";
+      : waiting && eligibility ? message || "Update ready" : "";
     if (status.textContent !== feedback) status.textContent = feedback;
+    if (blocked && waiting && !activation && !document.hidden) {
+      if (!probe && !fallback) fallback = setTimeout(recheckTabs, 2000);
+    } else {
+      clearTimeout(fallback);
+      fallback = undefined;
+    }
+  }
+
+  function cancelProbe() {
+    clearTimeout(fallback);
+    fallback = undefined;
+    if (!probe) return;
+    clearTimeout(probe.timeout);
+    probe.port.close();
+    probe = undefined;
+  }
+
+  function recheckTabs() {
+    if (!candidate || candidate.state !== "installed" || activation || probe) return;
+    cancelProbe();
+    const channel = new MessageChannel();
+    function finish(result) {
+      if (probe?.port !== channel.port1) return;
+      cancelProbe();
+      if (result === "clear" || result === "other-tabs") {
+        eligibility = result;
+        if (result === "other-tabs") message = "";
+      } else {
+        // Older waiting workers still recheck clients on explicit activation.
+        eligibility ??= "unavailable";
+      }
+      sync();
+    }
+    probe = { port: channel.port1, timeout: setTimeout(finish, 4000) };
+    channel.port1.onmessage = ({ data }) => finish(data);
+    try {
+      candidate.postMessage("check-workspace-update", [channel.port2]);
+    } catch {
+      queueMicrotask(finish);
+    }
   }
 
   function finishActivation() {
@@ -75,7 +128,7 @@ export function setupWorkspaceUpdate({ isBusy, hasPageOnlyContent, saveDraft, lo
 
   button.addEventListener("click", () => {
     const worker = registration?.waiting;
-    if (activation || !workers.controller || worker?.state !== "installed" || isBusy()) return;
+    if (button.disabled || activation || !workers.controller || worker?.state !== "installed" || isBusy()) return;
     if (hasPageOnlyContent() && !window.confirm(
       "Reloading clears compiler diagnostics, answers, and follow-up questions in this tab. Continue?"
     )) return;
@@ -90,16 +143,16 @@ export function setupWorkspaceUpdate({ isBusy, hasPageOnlyContent, saveDraft, lo
     function onUnavailable(reason) {
       if (activation?.port !== channel.port1) return;
       finishActivation();
-      message = reason === "other-tabs"
-        ? "Update ready. Close other workspace tabs, then try again."
-        : "The workspace couldn’t update. Try again.";
+      if (reason === "other-tabs") eligibility = reason;
+      else message = "The workspace couldn’t update. Try again.";
       sync();
-      if (!button.hidden) button.focus();
+      if (!button.hidden && !button.disabled) button.focus();
     }
     const timeout = setTimeout(onUnavailable, 8000);
     activation = { worker, port: channel.port1, timeout };
     channel.port1.onmessage = ({ data }) => onUnavailable(data);
     message = "";
+    cancelProbe();
     sync();
     lock(true);
     try {
@@ -110,8 +163,13 @@ export function setupWorkspaceUpdate({ isBusy, hasPageOnlyContent, saveDraft, lo
   });
 
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) checkForUpdate();
+    sync();
+    if (!document.hidden) {
+      recheckTabs();
+      checkForUpdate();
+    }
   });
+  window.addEventListener("focus", recheckTabs);
   window.addEventListener("online", checkForUpdate);
   window.addEventListener("pageshow", checkForUpdate);
   sync();
