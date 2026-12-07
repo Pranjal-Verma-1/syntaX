@@ -229,6 +229,11 @@ async function analyze(request, env) {
     ...followUp,
   }) : selection ? JSON.stringify(selection) : diagnostic
     ? JSON.stringify({ code: input.code, diagnostic }) : input.code;
+  if (request.signal.aborted) return json({ error: "Analysis stopped." }, 499);
+  const upstream = new AbortController();
+  const abortUpstream = () => upstream.abort(request.signal.reason);
+  request.signal.addEventListener("abort", abortUpstream, { once: true });
+  const timeout = setTimeout(() => upstream.abort(), 25_000);
   try {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
@@ -236,7 +241,7 @@ async function analyze(request, env) {
         "x-goog-api-key": env.GEMINI_API_KEY.trim(),
         "Content-Type": "application/json",
       },
-      signal: AbortSignal.timeout(25_000),
+      signal: upstream.signal,
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: [
           change
@@ -304,7 +309,11 @@ async function analyze(request, env) {
       ...(edit ? { edit } : {}),
     });
   } catch {
+    if (request.signal.aborted) return json({ error: "Analysis stopped." }, 499);
     return json({ error: "Gemini couldn’t complete the analysis. Try again. Your code is still in the editor." }, 502);
+  } finally {
+    clearTimeout(timeout);
+    request.signal.removeEventListener("abort", abortUpstream);
   }
 }
 

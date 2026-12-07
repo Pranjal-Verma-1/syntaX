@@ -161,9 +161,13 @@
             </div>
             <p class="analysis-disclosure" id="gemini-disclosure">Analyze code and Explain selection send your full snippet to Google Gemini for context. Find a bug and Suggest a fix also send compiler output that is current. Google may use free-tier submissions to improve its products. <a href="https://ai.google.dev/gemini-api/terms">Google’s Gemini API terms</a></p>
             <button type="submit" class="button button-dark analyze-button" id="analyze-code" aria-describedby="gemini-disclosure">Analyze code</button>
+            <button type="button" class="button example-control request-control" id="stop-analysis" aria-label="Stop analysis" hidden>Stop</button>
+            <button type="button" class="button example-control request-control" id="retry-analysis" hidden>Retry analysis</button>
 
             <!--AI_SETUP-->
             <p class="analysis-status" id="change-explanation-status" role="status" hidden></p>
+            <button type="button" class="button example-control request-control" id="stop-change-explanation" aria-label="Stop change explanation" hidden>Stop</button>
+            <button type="button" class="button example-control request-control" id="retry-change-explanation" hidden>Retry change explanation</button>
             <section class="analysis-result" id="change-explanation" aria-labelledby="change-explanation-title" aria-live="polite" hidden>
               <h2 class="change-explanation-location selection-label" id="change-explanation-title" tabindex="-1">
                 <span id="change-explanation-location-text"></span>
@@ -201,6 +205,7 @@
                     <input id="follow-up-question" type="text" maxlength="1000" autocomplete="off" enterkeyhint="send" aria-describedby="follow-up-disclosure">
                     <p id="follow-up-disclosure">Your original code and previous answer are sent to Google Gemini with your question, along with any compiler error from that analysis.</p>
                     <button class="button button-dark" type="button" id="follow-up-send" disabled>Send question</button>
+                    <button class="button example-control" type="button" id="follow-up-stop" aria-label="Stop follow-up" hidden>Stop</button>
                     <p class="follow-up-status" id="follow-up-status" role="status"></p>
                     <div class="follow-up-reply" id="follow-up-reply" hidden></div>
                   </div>

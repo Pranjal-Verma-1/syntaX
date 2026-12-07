@@ -1004,6 +1004,8 @@ h1 > span { color: var(--accent); }
 .analysis-disclosure a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: .16em; }
 .analyze-button { margin-top: .85rem; cursor: pointer; font-family: inherit; }
 .analyze-button:disabled { opacity: .62; cursor: wait; }
+.request-control { margin-top: .85rem; }
+.request-control[hidden] { display: none; }
 .note-content .analysis-status { margin-top: .9rem; }
 .note-content .analysis-status:empty { display: none; }
 .note-content .analysis-status[data-error] { color: var(--accent-ink); }

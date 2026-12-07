@@ -16,6 +16,8 @@ const changesEmpty = document.querySelector("#workspace-changes-empty");
 const changesList = document.querySelector("#workspace-changes-list");
 const changesFeedback = document.querySelector("#workspace-changes-feedback");
 const changesDisclosure = document.querySelector("#workspace-changes-disclosure");
+const stopChange = document.querySelector("#stop-change-explanation");
+const retryChange = document.querySelector("#retry-change-explanation");
 const changeExplanationStatus = document.querySelector("#change-explanation-status");
 const changeExplanation = document.querySelector("#change-explanation");
 const changeExplanationTitle = document.querySelector("#change-explanation-title");
@@ -47,6 +49,8 @@ const compilerErrorFreshness = document.querySelector("#compiler-error-freshness
 const exampleCompilerOutput = document.querySelector("#example-compiler-output");
 const compilerErrorLines = document.querySelector("#compiler-error-lines");
 const analyze = document.querySelector("#analyze-code");
+const stopAnalysis = document.querySelector("#stop-analysis");
+const retryAnalysis = document.querySelector("#retry-analysis");
 const explainSelection = document.querySelector("#explain-selection");
 const selectionDescription = document.querySelector("#selection-description");
 const selectionLabel = document.querySelector("#analysis-selection");
@@ -66,6 +70,9 @@ const changedMessage = "Code changed. Analyze again to apply this fix.";
 const diagnosticChangedMessage = "Compiler error changed. Analyze again to apply this fix.";
 let lastAnalysis;
 let pendingChangeExplanation;
+let stoppedChangeExplanation;
+let pendingAnalysis;
+let stoppedAnalysis;
 let displayedChangeExplanation;
 let explanationReturn;
 let selectionAnalysisBaseline;
@@ -370,7 +377,9 @@ function setChangeExplanationStatus(message) {
 
 function syncChangeExplanation() {
   if (pendingChangeExplanation && !isCurrentChange(pendingChangeExplanation)) {
+    const request = pendingChangeExplanation;
     pendingChangeExplanation = undefined;
+    request.controller.abort();
     setChangeExplanationStatus("");
   }
   if (displayedChangeExplanation) {
@@ -385,6 +394,9 @@ function syncChangeExplanation() {
     followUpChangeLocation.hidden = !current;
   }
   if (explanationReturn && !hasCurrentExplanationReturn()) clearExplanationReturn();
+  stopChange.hidden = !pendingChangeExplanation;
+  retryChange.hidden = Boolean(pendingChangeExplanation) || !stoppedChangeExplanation || !isCurrentChange(stoppedChangeExplanation);
+  syncAnalysisControls();
   syncFollowUp();
 }
 
@@ -392,7 +404,7 @@ function changeLineLabel({ startLine, endLine }) {
   return startLine === endLine ? "line " + startLine : "lines " + startLine + "–" + endLine;
 }
 
-async function explainWorkspaceChange(baseline, source, { explanation, selection }, index, button) {
+function explainWorkspaceChange(baseline, source, { explanation, selection }, index, button) {
   const request = { baseline, source };
   if (!isCurrentChange(request)) {
     syncChanges();
@@ -404,16 +416,24 @@ async function explainWorkspaceChange(baseline, source, { explanation, selection
   const submission = { action: "explain-change", language: answerLanguage.value, change: explanation };
   const { before, after } = explanation;
   const lines = after.endLine < after.startLine ? "original " + changeLineLabel(before) : changeLineLabel(after);
+  startChangeExplanation({ ...request, filename, submission, index, selection, lines }, button);
+}
+
+async function startChangeExplanation(snapshot, button) {
+  if (!isCurrentChange(snapshot)) return;
+  const focusStop = document.activeElement === button;
+  pendingChangeExplanation?.controller.abort();
+  const request = { ...snapshot, controller: new AbortController() };
+  const { baseline, source, index, selection, filename, lines, submission } = request;
   pendingChangeExplanation = request;
+  stoppedChangeExplanation = undefined;
   clearExplanationReturn();
   cancelPendingFollowUps();
   setChangeExplanationStatus("Explaining change in " + filename + "…");
+  syncChangeExplanation();
+  if (focusStop) stopChange.focus();
   try {
-    const response = await fetch("/api/analyze", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(submission),
-    });
+    const response = await postAnalysis(submission, request.controller);
     const result = await response.json();
     if (pendingChangeExplanation !== request || !isCurrentChange(request)) return;
     if (!response.ok || typeof result?.explanation !== "string" || !result.explanation.trim()) {
@@ -422,7 +442,7 @@ async function explainWorkspaceChange(baseline, source, { explanation, selection
     }
 
     clearExplanationReturn();
-    displayedChangeExplanation = { ...request, index, selection, location: filename + " · " + lines };
+    displayedChangeExplanation = { baseline, source, index, selection, location: filename + " · " + lines };
     changeExplanationSummary.textContent = typeof result.summary === "string" ? result.summary : "";
     changeExplanationSummary.hidden = !changeExplanationSummary.textContent;
     diffFollowUp.reset({
@@ -435,7 +455,7 @@ async function explainWorkspaceChange(baseline, source, { explanation, selection
     syncChangeExplanation();
     placeholder.hidden = true;
     setChangeExplanationStatus("");
-    if (document.activeElement === button) changeExplanationTitle.focus();
+    if (document.activeElement === stopChange) changeExplanationTitle.focus();
   } catch {
     if (pendingChangeExplanation === request && isCurrentChange(request)) {
       setChangeExplanationStatus("Couldn’t explain this change. Try again.");
@@ -443,11 +463,28 @@ async function explainWorkspaceChange(baseline, source, { explanation, selection
   } finally {
     if (pendingChangeExplanation === request) {
       pendingChangeExplanation = undefined;
+      const restoreFocus = document.activeElement === stopChange;
       if (!isCurrentChange(request)) setChangeExplanationStatus("");
-      syncFollowUp();
+      syncChangeExplanation();
+      if (restoreFocus) (button?.isConnected && !button.hidden && !changesPanel.hidden ? button : viewChanges).focus();
     }
   }
 }
+
+stopChange.addEventListener("click", () => {
+  const request = pendingChangeExplanation;
+  if (!request) return;
+  pendingChangeExplanation = undefined;
+  stoppedChangeExplanation = request;
+  request.controller.abort();
+  setChangeExplanationStatus("Analysis stopped");
+  syncChangeExplanation();
+  if (!retryChange.hidden) retryChange.focus();
+});
+
+retryChange.addEventListener("click", () => {
+  if (!retryChange.hidden) startChangeExplanation(stoppedChangeExplanation, retryChange);
+});
 
 function revertWorkspaceChange(baseline, source, { start, end, replacement }, index) {
   if (baseline !== documentBaseline || source !== editor.value) {
@@ -883,19 +920,27 @@ function bindFollowUp(container, suffix = "") {
   const panel = element("panel");
   const question = element("question");
   const send = element("send");
+  const stop = element("stop");
   const status = element("status");
   const reply = element("reply");
   let target;
   let pending;
 
+  function abortPending() {
+    const request = pending;
+    pending = undefined;
+    request?.controller.abort();
+  }
+
   function sync() {
     if (pending && !target.isCurrent()) {
-      pending = undefined;
+      abortPending();
       status.textContent = "";
     }
     const complete = !reply.hidden;
     question.readOnly = Boolean(pending) || complete;
     send.hidden = complete;
+    stop.hidden = !pending;
     send.disabled = !target || !target.isCurrent() || Boolean(pending || pendingChangeExplanation) ||
       analyze.disabled || !question.value.trim();
   }
@@ -916,23 +961,30 @@ function bindFollowUp(container, suffix = "") {
       send.click();
     }
   });
+  stop.addEventListener("click", () => {
+    if (!pending) return;
+    abortPending();
+    status.textContent = "Follow-up stopped";
+    sync();
+    question.focus();
+  });
   send.addEventListener("click", async () => {
     sync();
     if (send.disabled || send.hidden) return;
-    const request = {};
+    const request = {
+      controller: new AbortController(),
+      submission: {
+        ...target.submission,
+        followUp: { question: question.value, answer: target.answer },
+      },
+    };
     pending = request;
     status.textContent = "Sending question…";
     sync();
+    stop.focus();
 
     try {
-      const response = await fetch("/api/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...target.submission,
-          followUp: { question: question.value, answer: target.answer },
-        }),
-      });
+      const response = await postAnalysis(request.submission, request.controller);
       const result = await response.json();
       if (pending !== request || !target.isCurrent()) return;
       if (!response.ok || typeof result.reply !== "string" || !result.reply.trim()) {
@@ -947,9 +999,11 @@ function bindFollowUp(container, suffix = "") {
       }
     } finally {
       if (pending === request) {
+        const restoreFocus = document.activeElement === stop;
         pending = undefined;
         if (!target.isCurrent()) status.textContent = "";
         sync();
+        if (restoreFocus) question.focus();
       }
     }
   });
@@ -959,12 +1013,12 @@ function bindFollowUp(container, suffix = "") {
     reveal() { show(true); },
     cancel() {
       if (pending) status.textContent = "";
-      pending = undefined;
+      abortPending();
       sync();
     },
     reset(next) {
+      abortPending();
       target = next;
-      pending = undefined;
       question.value = "";
       status.textContent = "";
       reply.replaceChildren();
@@ -988,7 +1042,43 @@ function cancelPendingFollowUps() {
   diffFollowUp.cancel();
 }
 
-async function runAnalysis(input) {
+function postAnalysis(submission, controller) {
+  return fetch("/api/analyze", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(submission),
+    signal: controller.signal,
+  });
+}
+
+function syncAnalysisControls() {
+  const busy = Boolean(pendingAnalysis);
+  analyze.disabled = busy;
+  analyze.textContent = busy ? "Analyzing…" : "Analyze code";
+  explainSelection.toggleAttribute("aria-disabled", busy);
+  if (busy) explainSelection.setAttribute("aria-disabled", "true");
+  stopAnalysis.hidden = !busy;
+  retryAnalysis.hidden = busy || !stoppedAnalysis ||
+    stoppedAnalysis.baseline !== documentBaseline || stoppedAnalysis.submission.code !== editor.value;
+}
+
+stopAnalysis.addEventListener("click", () => {
+  const request = pendingAnalysis;
+  if (!request) return;
+  pendingAnalysis = undefined;
+  stoppedAnalysis = request;
+  request.controller.abort();
+  syncAnalysisControls();
+  syncFollowUp();
+  setStatus("Analysis stopped");
+  (retryAnalysis.hidden ? analyze : retryAnalysis).focus();
+});
+
+retryAnalysis.addEventListener("click", () => {
+  if (!retryAnalysis.hidden && !pendingAnalysis) startAnalysis(stoppedAnalysis);
+});
+
+function runAnalysis(input) {
   if (analyze.disabled) return;
   if (acceptsCompilerError(input.action) && !compilerErrorIsStale() && !validateCompilerError()) {
     compilerErrorToggle.setAttribute("aria-expanded", "true");
@@ -1005,21 +1095,24 @@ async function runAnalysis(input) {
     return;
   }
 
-  const baseline = documentBaseline;
-  analyze.disabled = true;
+  startAnalysis({ baseline: documentBaseline, submission });
+}
+
+async function startAnalysis(snapshot) {
+  const request = { ...snapshot, controller: new AbortController(), trigger: document.activeElement };
+  const { baseline, submission, trigger } = request;
+  pendingAnalysis = request;
+  stoppedAnalysis = undefined;
+  syncAnalysisControls();
   clearExplanationReturn();
   cancelPendingFollowUps();
-  explainSelection.setAttribute("aria-disabled", "true");
-  analyze.textContent = "Analyzing…";
+  if ([analyze, explainSelection, retryAnalysis].includes(trigger)) stopAnalysis.focus();
   setStatus(submission.selection ? "Explaining the selected code." : "Analyzing the submitted snippet.");
 
   try {
-    const response = await fetch("/api/analyze", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(submission),
-    });
+    const response = await postAnalysis(submission, request.controller);
     const result = await response.json();
+    if (pendingAnalysis !== request) return;
     if (!response.ok && typeof result.error === "string") {
       setStatus(result.error, true);
       return;
@@ -1056,11 +1149,16 @@ async function runAnalysis(input) {
     markAnswer();
     setStatus("");
   } catch {
-    setStatus("Analysis couldn’t load. Try again in a moment. Your code is still in the editor.", true);
+    if (pendingAnalysis === request) {
+      setStatus("Analysis couldn’t load. Try again in a moment. Your code is still in the editor.", true);
+    }
   } finally {
-    analyze.disabled = false;
-    syncFollowUp();
-    explainSelection.removeAttribute("aria-disabled");
-    analyze.textContent = "Analyze code";
+    if (pendingAnalysis === request) {
+      const restoreFocus = document.activeElement === stopAnalysis;
+      pendingAnalysis = undefined;
+      syncAnalysisControls();
+      syncFollowUp();
+      if (restoreFocus) (trigger === explainSelection && !explainSelection.disabled ? explainSelection : analyze).focus();
+    }
   }
 }
