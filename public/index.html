@@ -52,7 +52,17 @@
             <div class="note-content">
               <span class="chip chip-accent"><span aria-hidden="true">✦</span> Explanation</span>
               <h2 id="explanation-title">What does this loop do?</h2>
-              <p>The <code>for</code> loop visits each name in the array. On each pass, <code>name</code> holds the current value and <code>println</code> prints a greeting.</p>
+              <p id="greeting-explanation" lang="en">The <code>for</code> loop visits each name in the array. On each pass, <code>name</code> holds the current value and <code>println</code> prints a greeting.</p>
+              <div class="answer-language greeting-language">
+                <label for="greeting-language">Answer language</label>
+                <span class="answer-language-select">
+                  <select id="greeting-language" aria-controls="greeting-explanation" aria-describedby="greeting-language-description">
+                    <option value="en">English</option>
+                    <option value="hinglish">Hinglish</option>
+                  </select>
+                </span>
+                <span id="greeting-language-description" hidden>Hinglish is Hindi in Roman script.</span>
+              </div>
               <div class="sample-output greeting-output">
                 <span>Output</span>
                 <pre id="greeting-output"></pre>

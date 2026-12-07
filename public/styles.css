@@ -1467,6 +1467,12 @@ h1 > span { color: var(--accent); }
 .closing-keep:hover { background: var(--row); }
 
 .greeting-output pre { min-block-size: 2lh; }
+#greeting-explanation { min-block-size: 4lh; }
+.greeting-language {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  margin-top: .65rem;
+}
 .note-content .greeting-variable {
   block-size: 1lh;
   margin: .6rem 0 .45rem;
