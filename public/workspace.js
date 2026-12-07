@@ -70,9 +70,7 @@ const changedMessage = "Code changed. Analyze again to apply this fix.";
 const diagnosticChangedMessage = "Compiler error changed. Analyze again to apply this fix.";
 let lastAnalysis;
 let pendingChangeExplanation;
-let stoppedChangeExplanation;
 let pendingAnalysis;
-let stoppedAnalysis;
 let displayedChangeExplanation;
 let explanationReturn;
 let selectionAnalysisBaseline;
@@ -84,6 +82,70 @@ let bundledCompilerError;
 let compilerErrorSource;
 let appliedSource = null;
 let applyError = "";
+
+function createRequestRetry(button, sync, announceReady) {
+  let snapshot;
+  let deadline = 0;
+  let timer;
+  const remaining = () => Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+
+  function tick() {
+    clearTimeout(timer);
+    if (!deadline) return;
+    sync();
+    if (remaining()) {
+      timer = setTimeout(tick, Math.max(1, (deadline - Date.now()) % 1000 || 1000));
+    } else {
+      deadline = 0;
+      announceReady();
+    }
+  }
+
+  function clear() {
+    const previous = snapshot;
+    snapshot = undefined;
+    deadline = 0;
+    clearTimeout(timer);
+    return previous;
+  }
+
+  document.addEventListener("visibilitychange", tick);
+  return {
+    get snapshot() { return snapshot; },
+    get waiting() { return remaining() > 0; },
+    clear,
+    remember(next, response, result) {
+      clear();
+      snapshot = next;
+      const seconds = result?.retryAfterSeconds;
+      if (response?.status === 429 && Number.isSafeInteger(seconds) && seconds > 0 &&
+          seconds <= (8.64e15 - Date.now()) / 1000) {
+        deadline = Date.now() + seconds * 1000;
+        timer = setTimeout(tick, 1000);
+      }
+    },
+    label(ready) {
+      const seconds = remaining();
+      const label = seconds ? `Retry in ${seconds}s` : ready;
+      if (button.textContent !== label) button.textContent = label;
+    },
+  };
+}
+
+const analysisRetry = createRequestRetry(retryAnalysis, syncAnalysisRetry, () => {
+  if (!retryAnalysis.hidden) setStatus(status.textContent + " Retry is available.", true);
+});
+const changeRetry = createRequestRetry(retryChange, syncChangeRetry, () => {
+  if (!retryChange.hidden) setChangeExplanationStatus(changeExplanationStatus.textContent + " Retry is available.");
+});
+
+function readAnalysisResponse(response) {
+  return response.json().catch(() => null);
+}
+
+function requestError(result, fallback) {
+  return typeof result?.error === "string" && result.error.trim() ? result.error : fallback;
+}
 
 function exampleFile(example) {
   return { name: example.filename, origin: "example", lineEnding: "\n" };
@@ -395,9 +457,15 @@ function syncChangeExplanation() {
   }
   if (explanationReturn && !hasCurrentExplanationReturn()) clearExplanationReturn();
   stopChange.hidden = !pendingChangeExplanation;
-  retryChange.hidden = Boolean(pendingChangeExplanation) || !stoppedChangeExplanation || !isCurrentChange(stoppedChangeExplanation);
+  syncChangeRetry();
   syncAnalysisControls();
   syncFollowUp();
+}
+
+function syncChangeRetry() {
+  retryChange.hidden = Boolean(pendingChangeExplanation) || !changeRetry.snapshot || !isCurrentChange(changeRetry.snapshot);
+  retryChange.disabled = changeRetry.waiting;
+  changeRetry.label("Retry change explanation");
 }
 
 function changeLineLabel({ startLine, endLine }) {
@@ -426,7 +494,8 @@ async function startChangeExplanation(snapshot, button) {
   const request = { ...snapshot, controller: new AbortController() };
   const { baseline, source, index, selection, filename, lines, submission } = request;
   pendingChangeExplanation = request;
-  stoppedChangeExplanation = undefined;
+  changeRetry.clear();
+  if (analysisRetry.clear()) setStatus("");
   clearExplanationReturn();
   cancelPendingFollowUps();
   setChangeExplanationStatus("Explaining change in " + filename + "…");
@@ -434,10 +503,11 @@ async function startChangeExplanation(snapshot, button) {
   if (focusStop) stopChange.focus();
   try {
     const response = await postAnalysis(submission, request.controller);
-    const result = await response.json();
+    const result = await readAnalysisResponse(response);
     if (pendingChangeExplanation !== request || !isCurrentChange(request)) return;
     if (!response.ok || typeof result?.explanation !== "string" || !result.explanation.trim()) {
-      setChangeExplanationStatus(result?.error ?? "Couldn’t explain this change. Try again.");
+      changeRetry.remember(snapshot, response, result);
+      setChangeExplanationStatus(requestError(result, "Couldn’t explain this change. Try again."));
       return;
     }
 
@@ -458,6 +528,7 @@ async function startChangeExplanation(snapshot, button) {
     if (document.activeElement === stopChange) changeExplanationTitle.focus();
   } catch {
     if (pendingChangeExplanation === request && isCurrentChange(request)) {
+      changeRetry.remember(snapshot);
       setChangeExplanationStatus("Couldn’t explain this change. Try again.");
     }
   } finally {
@@ -466,7 +537,10 @@ async function startChangeExplanation(snapshot, button) {
       const restoreFocus = document.activeElement === stopChange;
       if (!isCurrentChange(request)) setChangeExplanationStatus("");
       syncChangeExplanation();
-      if (restoreFocus) (button?.isConnected && !button.hidden && !changesPanel.hidden ? button : viewChanges).focus();
+      if (restoreFocus) {
+        const originalButton = button?.isConnected && !button.hidden && !changesPanel.hidden ? button : viewChanges;
+        (!retryChange.hidden && !retryChange.disabled ? retryChange : originalButton).focus();
+      }
     }
   }
 }
@@ -475,7 +549,7 @@ stopChange.addEventListener("click", () => {
   const request = pendingChangeExplanation;
   if (!request) return;
   pendingChangeExplanation = undefined;
-  stoppedChangeExplanation = request;
+  changeRetry.remember(request);
   request.controller.abort();
   setChangeExplanationStatus("Analysis stopped");
   syncChangeExplanation();
@@ -483,7 +557,9 @@ stopChange.addEventListener("click", () => {
 });
 
 retryChange.addEventListener("click", () => {
-  if (!retryChange.hidden) startChangeExplanation(stoppedChangeExplanation, retryChange);
+  if (!pendingChangeExplanation && !changeRetry.waiting && changeRetry.snapshot) {
+    startChangeExplanation(changeRetry.snapshot, retryChange);
+  }
 });
 
 function revertWorkspaceChange(baseline, source, { start, end, replacement }, index) {
@@ -685,6 +761,7 @@ function jumpToExplainedSelection(origin, revealOrigin) {
 returnSelection.addEventListener("click", () => jumpToExplainedSelection(returnSelection));
 
 function markAnswer() {
+  syncAnalysisControls();
   if (!lastAnalysis) return;
   const changedCode = lastAnalysis.code !== editor.value ||
     Boolean(lastAnalysis.selection && selectionAnalysisBaseline !== documentBaseline);
@@ -925,6 +1002,9 @@ function bindFollowUp(container, suffix = "") {
   const reply = element("reply");
   let target;
   let pending;
+  const retry = createRequestRetry(send, sync, () => {
+    if (!send.disabled && !send.hidden) status.textContent += " Retry is available.";
+  });
 
   function abortPending() {
     const request = pending;
@@ -933,16 +1013,19 @@ function bindFollowUp(container, suffix = "") {
   }
 
   function sync() {
-    if (pending && !target.isCurrent()) {
+    const current = target?.isCurrent();
+    if (!current) {
+      const hadRetry = retry.clear();
+      if (pending || hadRetry) status.textContent = "";
       abortPending();
-      status.textContent = "";
     }
     const complete = !reply.hidden;
     question.readOnly = Boolean(pending) || complete;
     send.hidden = complete;
     stop.hidden = !pending;
-    send.disabled = !target || !target.isCurrent() || Boolean(pending || pendingChangeExplanation) ||
-      analyze.disabled || !question.value.trim();
+    send.disabled = !current || Boolean(pending || pendingChangeExplanation) ||
+      analyze.disabled || !question.value.trim() || retry.waiting;
+    retry.label(retry.snapshot ? "Retry question" : "Send question");
   }
 
   function show(showPanel) {
@@ -971,12 +1054,14 @@ function bindFollowUp(container, suffix = "") {
   send.addEventListener("click", async () => {
     sync();
     if (send.disabled || send.hidden) return;
+    const previous = retry.clear();
+    const submission = previous?.followUp.question === question.value ? previous : {
+      ...target.submission,
+      followUp: { question: question.value, answer: target.answer },
+    };
     const request = {
       controller: new AbortController(),
-      submission: {
-        ...target.submission,
-        followUp: { question: question.value, answer: target.answer },
-      },
+      submission,
     };
     pending = request;
     status.textContent = "Sending question…";
@@ -985,16 +1070,19 @@ function bindFollowUp(container, suffix = "") {
 
     try {
       const response = await postAnalysis(request.submission, request.controller);
-      const result = await response.json();
+      const result = await readAnalysisResponse(response);
       if (pending !== request || !target.isCurrent()) return;
-      if (!response.ok || typeof result.reply !== "string" || !result.reply.trim()) {
-        throw new Error("No follow-up reply");
+      if (!response.ok || typeof result?.reply !== "string" || !result.reply.trim()) {
+        retry.remember(submission, response, result);
+        status.textContent = requestError(result, "Couldn’t send your question. Try again.");
+        return;
       }
       renderAnalysisText(reply, result.reply, false);
       reply.hidden = false;
       status.textContent = "";
     } catch {
       if (pending === request && target.isCurrent()) {
+        retry.remember(submission);
         status.textContent = "Couldn’t send your question. Try again.";
       }
     } finally {
@@ -1012,12 +1100,14 @@ function bindFollowUp(container, suffix = "") {
     sync,
     reveal() { show(true); },
     cancel() {
-      if (pending) status.textContent = "";
+      const hadRetry = retry.clear();
+      if (pending || hadRetry) status.textContent = "";
       abortPending();
       sync();
     },
     reset(next) {
       abortPending();
+      retry.clear();
       target = next;
       question.value = "";
       status.textContent = "";
@@ -1058,15 +1148,25 @@ function syncAnalysisControls() {
   explainSelection.toggleAttribute("aria-disabled", busy);
   if (busy) explainSelection.setAttribute("aria-disabled", "true");
   stopAnalysis.hidden = !busy;
-  retryAnalysis.hidden = busy || !stoppedAnalysis ||
-    stoppedAnalysis.baseline !== documentBaseline || stoppedAnalysis.submission.code !== editor.value;
+  syncAnalysisRetry();
+}
+
+function syncAnalysisRetry() {
+  retryAnalysis.hidden = Boolean(pendingAnalysis) || !analysisRetry.snapshot || !isCurrentAnalysisRetry(analysisRetry.snapshot);
+  retryAnalysis.disabled = analysisRetry.waiting;
+  analysisRetry.label("Retry analysis");
+}
+
+function isCurrentAnalysisRetry({ baseline, submission }) {
+  return baseline === documentBaseline && submission.code === editor.value &&
+    submission.diagnostic === diagnosticFor(submission.action);
 }
 
 stopAnalysis.addEventListener("click", () => {
   const request = pendingAnalysis;
   if (!request) return;
   pendingAnalysis = undefined;
-  stoppedAnalysis = request;
+  analysisRetry.remember(request);
   request.controller.abort();
   syncAnalysisControls();
   syncFollowUp();
@@ -1075,7 +1175,9 @@ stopAnalysis.addEventListener("click", () => {
 });
 
 retryAnalysis.addEventListener("click", () => {
-  if (!retryAnalysis.hidden && !pendingAnalysis) startAnalysis(stoppedAnalysis);
+  if (!pendingAnalysis && !analysisRetry.waiting && analysisRetry.snapshot && isCurrentAnalysisRetry(analysisRetry.snapshot)) {
+    startAnalysis(analysisRetry.snapshot);
+  }
 });
 
 function runAnalysis(input) {
@@ -1102,7 +1204,11 @@ async function startAnalysis(snapshot) {
   const request = { ...snapshot, controller: new AbortController(), trigger: document.activeElement };
   const { baseline, submission, trigger } = request;
   pendingAnalysis = request;
-  stoppedAnalysis = undefined;
+  analysisRetry.clear();
+  if (changeRetry.clear()) {
+    setChangeExplanationStatus("");
+    syncChangeRetry();
+  }
   syncAnalysisControls();
   clearExplanationReturn();
   cancelPendingFollowUps();
@@ -1111,14 +1217,12 @@ async function startAnalysis(snapshot) {
 
   try {
     const response = await postAnalysis(submission, request.controller);
-    const result = await response.json();
+    const result = await readAnalysisResponse(response);
     if (pendingAnalysis !== request) return;
-    if (!response.ok && typeof result.error === "string") {
-      setStatus(result.error, true);
-      return;
-    }
     if (!response.ok || typeof result?.explanation !== "string" || !result.explanation.trim()) {
-      throw new Error("Invalid analysis response");
+      analysisRetry.remember(snapshot, response, result);
+      setStatus(requestError(result, "Analysis couldn’t load. Try again in a moment. Your code is still in the editor."), true);
+      return;
     }
 
     clearExplanationReturn();
@@ -1150,6 +1254,7 @@ async function startAnalysis(snapshot) {
     setStatus("");
   } catch {
     if (pendingAnalysis === request) {
+      analysisRetry.remember(snapshot);
       setStatus("Analysis couldn’t load. Try again in a moment. Your code is still in the editor.", true);
     }
   } finally {
@@ -1158,7 +1263,10 @@ async function startAnalysis(snapshot) {
       pendingAnalysis = undefined;
       syncAnalysisControls();
       syncFollowUp();
-      if (restoreFocus) (trigger === explainSelection && !explainSelection.disabled ? explainSelection : analyze).focus();
+      if (restoreFocus) {
+        const originalButton = trigger === explainSelection && !explainSelection.disabled ? explainSelection : analyze;
+        (!retryAnalysis.hidden && !retryAnalysis.disabled ? retryAnalysis : originalButton).focus();
+      }
     }
   }
 }

@@ -1005,6 +1005,7 @@ h1 > span { color: var(--accent); }
 .analyze-button { margin-top: .85rem; cursor: pointer; font-family: inherit; }
 .analyze-button:disabled { opacity: .62; cursor: wait; }
 .request-control { margin-top: .85rem; }
+.request-control:disabled { opacity: .55; cursor: default; }
 .request-control[hidden] { display: none; }
 .note-content .analysis-status { margin-top: .9rem; }
 .note-content .analysis-status:empty { display: none; }

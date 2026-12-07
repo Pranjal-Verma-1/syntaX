@@ -198,7 +198,7 @@
                   <button class="button button-dark" id="apply-fix" type="button">Apply fix</button>
                 </div>
                 <p class="apply-status" id="apply-status" role="status"></p>
-                <div class="workspace-follow-up">
+                <div class="workspace-follow-up" aria-live="off">
                   <button class="button example-control" type="button" id="follow-up-open" aria-expanded="false" aria-controls="follow-up-panel">Ask a follow-up</button>
                   <div id="follow-up-panel" hidden>
                     <label for="follow-up-question">Your question</label>
@@ -207,7 +207,7 @@
                     <button class="button button-dark" type="button" id="follow-up-send" disabled>Send question</button>
                     <button class="button example-control" type="button" id="follow-up-stop" aria-label="Stop follow-up" hidden>Stop</button>
                     <p class="follow-up-status" id="follow-up-status" role="status"></p>
-                    <div class="follow-up-reply" id="follow-up-reply" hidden></div>
+                    <div class="follow-up-reply" id="follow-up-reply" aria-live="polite" hidden></div>
                   </div>
                 </div>
               </div>

@@ -63,6 +63,22 @@ async function readSubmission(request) {
   }
 }
 
+function retryDelay(response, details) {
+  const header = response.headers.get("Retry-After")?.trim() ?? "";
+  const httpDate = /^(?:[A-Za-z]{3}, \d{2} [A-Za-z]{3} \d{4}|[A-Za-z]+, \d{2}-[A-Za-z]{3}-\d{2}) \d{2}:\d{2}:\d{2} GMT$/;
+  const asctimeDate = /^[A-Za-z]{3} [A-Za-z]{3} [ \d]\d \d{2}:\d{2}:\d{2} \d{4}$/;
+  const date = httpDate.test(header) ? Date.parse(header)
+    : asctimeDate.test(header) ? Date.parse(header + " GMT") : NaN;
+  const headerDelay = /^\d+$/.test(header) ? Number(header) : Math.ceil((date - Date.now()) / 1000);
+  const delays = details.flatMap((detail) => {
+    if (detail?.["@type"] !== "type.googleapis.com/google.rpc.RetryInfo") return [];
+    const match = typeof detail.retryDelay === "string" && /^(\d+(?:\.\d{1,9})?)s$/.exec(detail.retryDelay);
+    return match ? [Math.ceil(Number(match[1]))] : [];
+  });
+  return [headerDelay, ...delays].reduce((longest, delay) =>
+    Number.isSafeInteger(delay) && delay > longest && delay <= (8.64e15 - Date.now()) / 1000 ? delay : longest, 0);
+}
+
 async function geminiError(response) {
   const payload = await response.json().catch(() => null);
   const details = Array.isArray(payload?.error?.details) ? payload.error.details : [];
@@ -70,19 +86,24 @@ async function geminiError(response) {
   const diagnostic = { model, providerStatus: status };
   if (status === 429) {
     const violations = details.flatMap((detail) =>
-      Array.isArray(detail.violations) ? detail.violations : []);
-    const freeTierLimit = violations.find((violation) =>
-      /free[_ ]?tier/i.test(violation.quotaMetric ?? "") ||
-      /free[_ ]?tier/i.test(violation.quotaId ?? ""))?.quotaValue;
-    const exhausted = freeTierLimit === "0" || freeTierLimit === 0;
-    const reason = exhausted ? "Google reports a free-tier quota limit of 0" : "Google reports a quota or rate limit";
+      detail?.["@type"] === "type.googleapis.com/google.rpc.QuotaFailure" && Array.isArray(detail.violations)
+        ? detail.violations.filter(Boolean) : []);
+    const freeTierUnavailable = violations.some((violation) =>
+      (violation.quotaValue === "0" || violation.quotaValue === 0) &&
+      /free[_ ]?tier/i.test((violation.quotaMetric ?? "") + " " + (violation.quotaId ?? "")));
+    const dailyQuotaExceeded = violations.some((violation) => /per[_ ]?day/i.test(violation.quotaId ?? ""));
+    const retryAfterSeconds = retryDelay(response, details);
+    const error = freeTierUnavailable ? "Google reports no quota for this Gemini free-tier model."
+      : dailyQuotaExceeded ? "Google reports that the Gemini daily quota has been reached."
+      : retryAfterSeconds ? "Gemini is temporarily limiting requests." : "Gemini is limiting requests. Try again later.";
     return json({
       ...diagnostic,
-      error: `Gemini returned HTTP 429 (RESOURCE_EXHAUSTED). ${reason} for ${model}. Your code is still in the editor.`,
-    }, 429);
+      error,
+      ...(retryAfterSeconds ? { retryAfterSeconds } : {}),
+    }, 429, retryAfterSeconds ? { "Retry-After": String(retryAfterSeconds) } : {});
   }
   if (status === 401 || status === 403 ||
-      details.some((detail) => detail.reason === "API_KEY_INVALID")) {
+      details.some((detail) => detail?.reason === "API_KEY_INVALID")) {
     return json({
       ...diagnostic,
       error: `Gemini returned HTTP ${status}. Check the Site’s GEMINI_API_KEY and the Google project’s access.`,
@@ -90,6 +111,9 @@ async function geminiError(response) {
   }
   if (status === 404) {
     return json({ ...diagnostic, error: `Gemini returned HTTP 404 (NOT_FOUND) for ${model}.` }, 503);
+  }
+  if (status === 503) {
+    return json({ ...diagnostic, error: "Gemini is temporarily unavailable. Try again shortly." }, 503);
   }
   return json({
     ...diagnostic,
@@ -281,7 +305,7 @@ async function analyze(request, env) {
         },
       }),
     });
-    if (!response.ok) return geminiError(response);
+    if (!response.ok) return await geminiError(response);
 
     const payload = await response.json();
     const candidate = payload.candidates?.[0];
