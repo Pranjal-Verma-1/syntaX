@@ -1,11 +1,14 @@
 import { buggyLoop, fixedLoop, missingSymbolExample, fixedSymbolExample } from "./java-examples.js";
 import { compilerLineTargets } from "./compiler-line-targets.js";
 import { bindCopyExampleLink, homepageLink } from "./copy-example-link.js";
+import { bindPreviewLanguage } from "./answer-language.js";
+import { compilerExplanations } from "./compiler-explanations.js";
 
 const feature = document.querySelector("#features");
 const exampleButtons = [...feature.querySelectorAll("[data-feature-example]")];
 const arrayView = ["#loop-description", "#loop-controls", "#loop-preview"].map((id) => feature.querySelector(id));
-const compilerView = ["#compiler-description", "#compiler-preview"].map((id) => feature.querySelector(id));
+const compilerView = ["#compiler-description", "#compiler-language-control", "#compiler-preview"]
+  .map((id) => feature.querySelector(id));
 const compilerCode = feature.querySelector("#compiler-preview-source");
 const compilerDiagnostic = feature.querySelector("#compiler-preview-diagnostic");
 const compilerResultTitle = feature.querySelector("#compiler-result-title");
@@ -14,6 +17,7 @@ const showCompilerTypo = feature.querySelector("#show-compiler-typo");
 const toggleCompilerFix = feature.querySelector("#toggle-compiler-fix");
 const compilerWorkspaceLink = feature.querySelector("#compiler-workspace-link");
 const compilerDescription = feature.querySelector("#compiler-description");
+const compilerLanguage = feature.querySelector("#compiler-language");
 const shareControl = feature.querySelector("#feature-share");
 const copyButton = feature.querySelector("#loop-copy-link");
 const shareLabel = feature.querySelector("label[for='loop-link-url']");
@@ -71,12 +75,22 @@ function selectCompilerTarget(scroll = true) {
   if (scroll) highlight.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
+function updateCompilerExplanation() {
+  const language = compilerLanguage.value;
+  const example = compilerState === "fixed" ? fixedSymbolExample : missingSymbolExample;
+  compilerDescription.lang = language === "hinglish" ? "hi-Latn" : "en";
+  compilerDescription.innerHTML = compilerExplanations[language][compilerState];
+  const params = new URLSearchParams({ example: example.id, language });
+  compilerWorkspaceLink.href = `/workspace?${params}`;
+  resetCopy();
+}
+
 showCompilerTypo.addEventListener("click", () => {
   compilerTarget ??= highlightCompilerTarget();
   if (!compilerTarget) return;
   const { identifier, line } = compilerTarget;
   compilerState = "typo";
-  resetCopy();
+  updateCompilerExplanation();
   toggleCompilerFix.hidden = false;
   compilerStatus.textContent = `Selected ${identifier} on line ${line}.`;
   selectCompilerTarget();
@@ -87,7 +101,6 @@ toggleCompilerFix.addEventListener("click", () => {
   const { highlight, identifier, line } = compilerTarget;
   const compilerFixed = compilerState !== "fixed";
   compilerState = compilerFixed ? "fixed" : "typo";
-  resetCopy();
   const example = compilerFixed ? fixedSymbolExample : missingSymbolExample;
   const selection = window.getSelection();
   if (selection?.containsNode(highlight, true)) selection.removeAllRanges();
@@ -97,8 +110,7 @@ toggleCompilerFix.addEventListener("click", () => {
   compilerResultTitle.textContent = compilerFixed ? "Example output" : "Example compiler output";
   compilerDiagnostic.textContent = compilerFixed ? example.output : example.diagnostic;
   compilerDiagnostic.setAttribute("aria-label", compilerFixed ? "Program output" : "javac output");
-  compilerDescription.textContent = example.description;
-  compilerWorkspaceLink.href = `/workspace?example=${example.id}`;
+  updateCompilerExplanation();
   showCompilerTypo.hidden = compilerFixed;
   toggleCompilerFix.textContent = compilerFixed ? "Undo" : "Apply fix";
 
@@ -163,7 +175,7 @@ const resetCopy = bindCopyExampleLink(
   feature.querySelector("#loop-link-fallback"),
   feature.querySelector("#loop-link-url"),
   () => homepageLink(feature.id, compilerActive
-    ? { compiler: compilerState } : { trace: mode === "trace" ? iterations[step] : mode }),
+    ? { compiler: compilerState, lang: compilerLanguage.value } : { trace: mode === "trace" ? iterations[step] : mode }),
 );
 
 function render() {
@@ -239,4 +251,5 @@ stepButton.addEventListener("click", () => {
 });
 
 render();
+bindPreviewLanguage(compilerLanguage, Boolean(feature.dataset.sharedLanguage), updateCompilerExplanation);
 if (compilerActive && compilerState === "typo") selectCompilerTarget(false);

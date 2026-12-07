@@ -66,12 +66,22 @@
       </figure>
     </section>
 
-    <section class="feature shell surface" id="features" aria-labelledby="feature-title" data-compiler-state="<!--FEATURE_STATE-->">
+    <section class="feature shell surface" id="features" aria-labelledby="feature-title" data-compiler-state="<!--FEATURE_STATE-->" data-shared-language="<!--FEATURE_SHARED_LANGUAGE-->">
       <div class="feature-heading">
         <div>
           <h2 id="feature-title">Find the line that breaks.</h2>
           <p id="loop-description"<!--FEATURE_HIDE_ARRAY-->>This Java loop prints both names, then crashes. Step through it to see why.</p>
-          <p id="compiler-description"<!--FEATURE_HIDE_COMPILER-->><!--FEATURE_DESCRIPTION--></p>
+          <p id="compiler-description" lang="<!--FEATURE_DESCRIPTION_LANG-->" aria-live="polite"<!--FEATURE_HIDE_COMPILER-->><!--FEATURE_DESCRIPTION--></p>
+          <div class="answer-language compiler-language" id="compiler-language-control"<!--FEATURE_HIDE_COMPILER-->>
+            <label for="compiler-language">Answer language</label>
+            <span class="answer-language-select">
+              <select id="compiler-language" aria-describedby="compiler-language-description">
+                <option value="en">English</option>
+                <option value="hinglish"<!--FEATURE_HINGLISH_SELECTED-->>Hinglish</option>
+              </select>
+            </span>
+            <span id="compiler-language-description" hidden>Hinglish is Hindi in Roman script. This choice also applies when you open the example in the workspace.</span>
+          </div>
         </div>
         <img class="feature-mascot" src="assets/mascot-neutral.png" width="440" height="440" alt="">
       </div>
@@ -146,7 +156,7 @@
               <div class="loop-links">
                 <button class="button button-dark" id="show-compiler-typo" type="button"<!--FEATURE_HIDE_TYPO_BUTTON-->>Show typo</button>
                 <button class="button button-dark" id="toggle-compiler-fix" type="button"<!--FEATURE_HIDE_FIX_BUTTON-->><!--FEATURE_FIX_BUTTON--></button>
-                <a class="button example-control" id="compiler-workspace-link" href="/workspace?example=<!--FEATURE_WORKSPACE_ID-->">Try this in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
+                <a class="button example-control" id="compiler-workspace-link" href="<!--FEATURE_WORKSPACE_LINK-->">Try this in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
                 <div class="feature-share-slot" id="compiler-share-slot"><!--FEATURE_COMPILER_SHARE--></div>
               </div>
               <p class="example-copy-status" id="compiler-preview-status" role="status"></p>

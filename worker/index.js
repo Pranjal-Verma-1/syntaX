@@ -346,6 +346,10 @@ function renderFeatureExample(html, params) {
   // Existing trace links take precedence, including their unknown-state fallback.
   const compiler = !params.has("trace") && requested.length === 1 && Object.hasOwn(compilerPreview.sources, requested[0]);
   const state = compiler ? requested[0] : "original";
+  const languages = params.getAll("lang");
+  const sharedLanguage = compiler && languages.length === 1 && Object.hasOwn(compilerPreview.explanations, languages[0])
+    ? languages[0] : "";
+  const language = sharedLanguage || "en";
   const fixed = state === "fixed";
   const example = fixed ? compilerPreview.fixed : compilerPreview.original;
   const share = `<div id="feature-share">
@@ -358,11 +362,14 @@ function renderFeatureExample(html, params) {
   </div>`;
   const values = {
     STATE: state,
+    SHARED_LANGUAGE: sharedLanguage,
     HIDE_ARRAY: compiler ? " hidden" : "",
     HIDE_COMPILER: compiler ? "" : " hidden",
     ARRAY_PRESSED: String(!compiler),
     COMPILER_PRESSED: String(compiler),
-    DESCRIPTION: example.description,
+    DESCRIPTION: compilerPreview.explanations[language][state],
+    DESCRIPTION_LANG: language === "hinglish" ? "hi-Latn" : "en",
+    HINGLISH_SELECTED: language === "hinglish" ? " selected" : "",
     SOURCE: compilerPreview.sources[state],
     RESULT_TITLE: fixed ? "Example output" : "Example compiler output",
     RESULT_LABEL: fixed ? "Program output" : "javac output",
@@ -370,7 +377,7 @@ function renderFeatureExample(html, params) {
     HIDE_TYPO_BUTTON: fixed ? " hidden" : "",
     HIDE_FIX_BUTTON: state === "original" ? " hidden" : "",
     FIX_BUTTON: fixed ? "Undo" : "Apply fix",
-    WORKSPACE_ID: example.id,
+    WORKSPACE_LINK: `/workspace?example=${example.id}&amp;language=${language}`,
     ARRAY_SHARE: compiler ? "" : share,
     COMPILER_SHARE: compiler ? share : "",
   };
@@ -381,7 +388,7 @@ function renderMarksPreview(html, params) {
   const requestedExample = params.get("example");
   const example = Object.hasOwn(marksPreview.examples, requestedExample)
     ? requestedExample : marksPreview.defaultExample;
-  const requestedLanguage = params.get("lang");
+  const requestedLanguage = params.has("compiler") && !params.has("example") ? null : params.get("lang");
   const sharedLanguage = Object.hasOwn(marksPreview.explanations, requestedLanguage) ? requestedLanguage : "";
   const language = sharedLanguage || "en";
   const { source, output, fixed } = marksPreview.examples[example];

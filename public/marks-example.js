@@ -1,5 +1,5 @@
 import { fixedMarks, originalMarks } from "./java-examples.js";
-import { readAnswerLanguage, saveAnswerLanguage } from "./answer-language.js";
+import { bindPreviewLanguage } from "./answer-language.js";
 import { marksExplanations } from "./marks-explanations.js";
 import { bindCopyExampleLink, homepageLink } from "./copy-example-link.js";
 
@@ -36,21 +36,8 @@ function updateLanguageState() {
   resetCopy();
 }
 
-function syncLanguage() {
-  const saved = readAnswerLanguage();
-  if (saved !== null) language.value = saved;
-  storedLanguage = saved !== null;
-  updateLanguageState();
-}
-
-if (!hasSharedLanguage) {
-  syncLanguage();
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) syncLanguage();
-  });
-}
-language.addEventListener("change", () => {
-  storedLanguage = !hasSharedLanguage && saveAnswerLanguage(language.value);
+bindPreviewLanguage(language, hasSharedLanguage, (stored) => {
+  storedLanguage = stored;
   updateLanguageState();
 });
 

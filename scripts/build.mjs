@@ -4,6 +4,7 @@ import { extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { fixedMarks, originalMarks, missingSymbolExample, fixedSymbolExample } from "../public/java-examples.js";
 import { marksExplanations } from "../public/marks-explanations.js";
+import { compilerExplanations } from "../public/compiler-explanations.js";
 import { workspaceCodeLimit } from "../public/workspace-draft.js";
 import {
   escapeHtml, highlightedGreeting, highlightedJavaLoop, highlightedMarks, highlightedFixedMarks,
@@ -78,6 +79,7 @@ offlineWorker.text = offlineWorker.text
 
 const worker = await readFile(new URL("worker/index.js", root), "utf8");
 const compilerPreview = {
+  explanations: compilerExplanations,
   sources: {
     original: highlightedMissingSymbol,
     typo: highlightedSelectedSymbol,
@@ -85,12 +87,10 @@ const compilerPreview = {
   },
   original: {
     id: missingSymbolExample.id,
-    description: escapeHtml(missingSymbolExample.description),
     result: escapeHtml(missingSymbolExample.diagnostic),
   },
   fixed: {
     id: fixedSymbolExample.id,
-    description: escapeHtml(fixedSymbolExample.description),
     result: escapeHtml(fixedSymbolExample.output),
   },
 };

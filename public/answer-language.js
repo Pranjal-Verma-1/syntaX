@@ -1,4 +1,5 @@
 const answerLanguageKey = "syntax-workspace-answer-language";
+const previewLanguageChanges = new EventTarget();
 
 export function isAnswerLanguage(value) {
   return value === "en" || value === "hinglish";
@@ -21,4 +22,25 @@ export function saveAnswerLanguage(value) {
   } catch {
     return false;
   }
+}
+
+export function bindPreviewLanguage(select, shared, onChange) {
+  function readPreference() {
+    const saved = readAnswerLanguage();
+    if (saved !== null) select.value = saved;
+    onChange(saved !== null);
+  }
+
+  if (shared) onChange(false);
+  else {
+    readPreference();
+    previewLanguageChanges.addEventListener("change", readPreference);
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) readPreference();
+    });
+  }
+  select.addEventListener("change", () => {
+    if (!shared && saveAnswerLanguage(select.value)) previewLanguageChanges.dispatchEvent(new Event("change"));
+    else onChange(false);
+  });
 }
