@@ -71,6 +71,7 @@
               <div class="greeting-actions">
                 <button class="button button-dark greeting-step" type="button" id="greeting-step">Trace greeting</button>
                 <button class="button example-control" type="button" id="greeting-edit-names" aria-controls="greeting-names-form" aria-expanded="false">Edit names</button>
+                <button class="button example-control" type="button" id="greeting-open-workspace" data-handoff-open>Open in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></button>
               </div>
               <form class="greeting-names-form" id="greeting-names-form" autocomplete="off" hidden>
                 <label for="greeting-first-name">First name</label>
@@ -82,6 +83,15 @@
                   <button class="button example-control" id="greeting-cancel-names" type="button">Cancel</button>
                 </div>
               </form>
+              <p class="greeting-handoff-status" data-handoff-status role="status"></p>
+              <div class="closing-draft-choice greeting-handoff-choice" data-handoff-choice role="group" aria-labelledby="greeting-draft-message" hidden>
+                <p id="greeting-draft-message" data-handoff-message tabindex="-1"></p>
+                <div class="closing-draft-actions greeting-actions">
+                  <button class="button button-dark" data-handoff-replace type="button">Open greeting code</button>
+                  <button class="button example-control" data-handoff-keep type="button">Keep current draft</button>
+                  <button class="button example-control" data-handoff-cancel type="button">Cancel</button>
+                </div>
+              </div>
               <span class="greeting-announcement" id="greeting-announcement" role="status" aria-atomic="true"></span>
             </div>
           </aside>
@@ -267,13 +277,13 @@
             <textarea id="closing-source" rows="4" placeholder="Paste or type Java code…" aria-describedby="closing-status" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
           </div>
           <div class="closing-actions">
-            <p id="closing-status" class="closing-status" role="status"></p>
-            <button class="button button-light" id="closing-open" type="submit">Open in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></button>
-            <div id="closing-draft-choice" class="closing-draft-choice" role="group" aria-labelledby="closing-draft-message" hidden>
-              <p id="closing-draft-message" tabindex="-1"></p>
+            <p id="closing-status" class="closing-status" data-handoff-status role="status"></p>
+            <button class="button button-light" id="closing-open" data-handoff-open type="submit">Open in workspace <span class="arrow arrow-up-right" aria-hidden="true"></span></button>
+            <div id="closing-draft-choice" class="closing-draft-choice" data-handoff-choice role="group" aria-labelledby="closing-draft-message" hidden>
+              <p id="closing-draft-message" data-handoff-message tabindex="-1"></p>
               <div class="closing-draft-actions">
-                <button class="button button-light" id="closing-use-paste" type="button">Open pasted code</button>
-                <button class="button closing-keep" id="closing-keep-draft" type="button">Keep current draft</button>
+                <button class="button button-light" id="closing-use-paste" data-handoff-replace type="button">Open pasted code</button>
+                <button class="button closing-keep" id="closing-keep-draft" data-handoff-keep type="button">Keep current draft</button>
               </div>
             </div>
           </div>

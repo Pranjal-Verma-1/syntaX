@@ -1482,6 +1482,11 @@ h1 > span { color: var(--accent); }
 .greeting-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
 .greeting-actions .button { cursor: pointer; font-family: inherit; }
 .greeting-actions .button:disabled { cursor: default; opacity: .6; }
+.greeting-actions .button[hidden] { display: none; }
+.greeting-handoff-choice, .note-content .greeting-handoff-status { margin-top: .65rem; }
+.greeting-handoff-choice p { color: var(--ink); }
+.note-content .greeting-handoff-status { color: var(--accent-ink); }
+.greeting-handoff-status:empty { display: none; }
 .greeting-names-form { display: grid; gap: .38rem; margin-top: .85rem; font-size: .86rem; }
 .greeting-names-form[hidden] { display: none; }
 .greeting-names-form input {

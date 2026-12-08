@@ -1,5 +1,6 @@
 import { greetingExample } from "./java-examples.js";
 import { bindPreviewLanguage } from "./answer-language.js";
+import { bindWorkspaceHandoff } from "./workspace-handoff.js";
 
 const heroEditor = document.querySelector("#workspace");
 const step = heroEditor.querySelector("#greeting-step");
@@ -12,6 +13,8 @@ const language = heroEditor.querySelector("#greeting-language");
 const explanation = heroEditor.querySelector("#greeting-explanation");
 const edit = heroEditor.querySelector("#greeting-edit-names");
 const namesForm = heroEditor.querySelector("#greeting-names-form");
+const openWorkspace = heroEditor.querySelector("#greeting-open-workspace");
+const source = heroEditor.querySelector(".editor-code pre code");
 const fields = [...namesForm.querySelectorAll("input")];
 const literals = [...heroEditor.querySelectorAll("[data-greeting-names] .syntax-string")];
 const { prefix } = greetingExample;
@@ -47,6 +50,14 @@ function updateExplanation() {
 }
 
 bindPreviewLanguage(language, false, updateExplanation);
+const handoff = bindWorkspaceHandoff(heroEditor, () => namesForm.hidden ? {
+  code: source.textContent,
+  name: "Main.java",
+  origin: "example",
+  lineEnding: "\n",
+  language: language.value,
+} : null, { keepMatchingFile: false });
+openWorkspace.addEventListener("click", () => handoff.request());
 
 function renderTrace() {
   const greetings = names.slice(0, index + 1).map((name) => prefix + name);
@@ -66,6 +77,7 @@ step.addEventListener("click", () => {
 function closeNames() {
   namesForm.hidden = true;
   step.disabled = false;
+  openWorkspace.disabled = false;
   edit.setAttribute("aria-expanded", "false");
   edit.focus();
 }
@@ -81,6 +93,8 @@ edit.addEventListener("click", () => {
   });
   namesForm.hidden = false;
   step.disabled = true;
+  handoff.reset();
+  openWorkspace.disabled = true;
   edit.setAttribute("aria-expanded", "true");
   fields[0].focus();
 });

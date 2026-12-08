@@ -179,6 +179,8 @@ if (requestedExample) {
 } else if (pastedHandoff) {
   editor.value = pastedHandoff.code;
   showSourceFile(pastedHandoff);
+  form.elements.action.value = "explain";
+  if (pastedHandoff.language) answerLanguage.value = pastedHandoff.language;
 }
 let loadedSource = editor.value;
 let documentBaseline = { code: loadedSource, kind: "open" };

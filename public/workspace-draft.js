@@ -1,11 +1,12 @@
+import { isAnswerLanguage } from "./answer-language.js";
+
 export const workspaceCodeLimit = 12_000;
 
 const key = "syntax.workspace.draft.v1";
 const handoffKey = "syntax.workspace.snippet-handoff.v1";
 const origins = new Set(["import", "paste", "example"]);
 
-function parseDraft(value, limit) {
-  const data = JSON.parse(value);
+function parseDraft(data, limit) {
   if (!data) return null;
   const { code, name, origin, lineEnding, baseline } = data;
   if (typeof code !== "string" || !code.trim() || code.length > limit || code.includes("\r") ||
@@ -21,7 +22,7 @@ function parseDraft(value, limit) {
 
 export function readWorkspaceDraft(limit = workspaceCodeLimit) {
   try {
-    return parseDraft(window.sessionStorage.getItem(key), limit);
+    return parseDraft(JSON.parse(window.sessionStorage.getItem(key)), limit);
   } catch {
     return null;
   }
@@ -37,11 +38,12 @@ export function writeWorkspaceDraft(draft) {
   }
 }
 
-export function saveWorkspaceHandoff(draft) {
+export function saveWorkspaceHandoff(draft, { language } = {}) {
   try {
     const storage = window.sessionStorage;
     const opening = { ...draft, baseline: { code: draft.code, kind: "open" } };
-    storage.setItem(handoffKey, JSON.stringify(opening));
+    const preferences = isAnswerLanguage(language) ? { language } : {};
+    storage.setItem(handoffKey, JSON.stringify({ ...opening, ...preferences }));
     if (writeWorkspaceDraft(opening)) return true;
     storage.removeItem(handoffKey);
     return false;
@@ -57,7 +59,9 @@ export function consumeWorkspaceHandoff() {
     if (pending === null) return null;
 
     storage.removeItem(handoffKey);
-    return parseDraft(pending, workspaceCodeLimit);
+    const opening = JSON.parse(pending);
+    const draft = parseDraft(opening, workspaceCodeLimit);
+    return draft && (isAnswerLanguage(opening.language) ? { ...draft, language: opening.language } : draft);
   } catch {
     return null;
   }
