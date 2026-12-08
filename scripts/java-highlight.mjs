@@ -78,7 +78,8 @@ export const highlightedFixedSymbol = highlightedSymbol(fixedSymbolExample, "com
 export const highlightedGreeting = greetingExample.source.split("\n").map((line) => {
   const printing = line.includes("System.out.println(");
   const loopLine = printing || line.includes("for (") || line === "    }";
-  const attributes = printing ? ' id="greeting-print-line" data-greeting-loop' : loopLine ? " data-greeting-loop" : "";
+  const attributes = printing ? ' id="greeting-print-line" data-greeting-loop'
+    : loopLine ? " data-greeting-loop" : line.includes("String[] names = ") ? " data-greeting-names" : "";
   const html = highlightLine(line, false, attributes);
   return loopLine ? html.replace('class="code-line"', 'class="code-line code-line-active"') : html;
 }).join("\n");

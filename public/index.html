@@ -68,7 +68,20 @@
                 <pre id="greeting-output"></pre>
               </div>
               <p class="greeting-variable"><code id="greeting-name"></code></p>
-              <button class="button button-dark greeting-step" type="button" id="greeting-step">Trace greeting</button>
+              <div class="greeting-actions">
+                <button class="button button-dark greeting-step" type="button" id="greeting-step">Trace greeting</button>
+                <button class="button example-control" type="button" id="greeting-edit-names" aria-controls="greeting-names-form" aria-expanded="false">Edit names</button>
+              </div>
+              <form class="greeting-names-form" id="greeting-names-form" autocomplete="off" hidden>
+                <label for="greeting-first-name">First name</label>
+                <input id="greeting-first-name" type="text" required>
+                <label for="greeting-second-name">Second name</label>
+                <input id="greeting-second-name" type="text" required>
+                <div class="greeting-actions">
+                  <button class="button button-dark" type="submit">Apply names</button>
+                  <button class="button example-control" id="greeting-cancel-names" type="button">Cancel</button>
+                </div>
+              </form>
               <span class="greeting-announcement" id="greeting-announcement" role="status" aria-atomic="true"></span>
             </div>
           </aside>

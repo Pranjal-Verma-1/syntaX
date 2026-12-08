@@ -10,12 +10,23 @@ const loopLines = heroEditor.querySelectorAll("[data-greeting-loop]");
 const printLine = heroEditor.querySelector("#greeting-print-line");
 const language = heroEditor.querySelector("#greeting-language");
 const explanation = heroEditor.querySelector("#greeting-explanation");
-const { names, prefix } = greetingExample;
+const edit = heroEditor.querySelector("#greeting-edit-names");
+const namesForm = heroEditor.querySelector("#greeting-names-form");
+const fields = [...namesForm.querySelectorAll("input")];
+const literals = [...heroEditor.querySelectorAll("[data-greeting-names] .syntax-string")];
+const { prefix } = greetingExample;
 const intro = {
   en: explanation.innerHTML,
   hinglish: "<code>for</code> loop array ke har naam par chalta hai. Har baar <code>name</code> mein us waqt ka naam hota hai aur <code>println</code> uski greeting print karta hai.",
 };
 let index = -1;
+let names = greetingExample.names;
+
+function codeWord(text) {
+  const code = document.createElement("code");
+  code.textContent = text;
+  return code;
+}
 
 function updateExplanation() {
   const hinglish = language.value === "hinglish";
@@ -25,21 +36,82 @@ function updateExplanation() {
     return;
   }
   const name = names[index];
-  explanation.innerHTML = hinglish
-    ? `Ab <code>name</code> ki value ${name} hai. <code>println</code> ${index === 0 ? "pehli" : "doosri"} greeting print karta hai.`
-    : `The current value of <code>name</code> is ${name}. <code>println</code> prints the ${index === 0 ? "first" : "second"} greeting.`;
+  explanation.replaceChildren(
+    hinglish ? "Ab " : "The current value of ",
+    codeWord("name"),
+    hinglish ? ` ki value ${name} hai. ` : ` is ${name}. `,
+    codeWord("println"),
+    hinglish ? ` ${index === 0 ? "pehli" : "doosri"} greeting print karta hai.`
+      : ` prints the ${index === 0 ? "first" : "second"} greeting.`,
+  );
 }
 
 bindPreviewLanguage(language, false, updateExplanation);
 
+function renderTrace() {
+  const greetings = names.slice(0, index + 1).map((name) => prefix + name);
+  for (const line of loopLines) line.classList.toggle("code-line-active", index < 0 || line === printLine);
+  nameValue.textContent = index < 0 ? "" : `name = ${JSON.stringify(names[index])}`;
+  output.textContent = greetings.join("\n");
+  step.textContent = index < 0 ? "Trace greeting" : index === names.length - 1 ? "Replay" : "Next name";
+  updateExplanation();
+}
+
 step.addEventListener("click", () => {
   index = (index + 1) % names.length;
-  const greetings = names.slice(0, index + 1).map((name) => prefix + name);
+  renderTrace();
+  announcement.textContent = prefix + names[index];
+});
 
-  for (const line of loopLines) line.classList.toggle("code-line-active", line === printLine);
-  nameValue.textContent = `name = ${JSON.stringify(names[index])}`;
-  output.textContent = greetings.join("\n");
-  step.textContent = index === names.length - 1 ? "Replay" : "Next name";
-  updateExplanation();
-  announcement.textContent = greetings.at(-1);
+function closeNames() {
+  namesForm.hidden = true;
+  step.disabled = false;
+  edit.setAttribute("aria-expanded", "false");
+  edit.focus();
+}
+
+edit.addEventListener("click", () => {
+  if (!namesForm.hidden) {
+    closeNames();
+    return;
+  }
+  fields.forEach((field, position) => {
+    field.value = names[position];
+    field.setCustomValidity("");
+  });
+  namesForm.hidden = false;
+  step.disabled = true;
+  edit.setAttribute("aria-expanded", "true");
+  fields[0].focus();
+});
+
+for (const field of fields) {
+  field.addEventListener("input", () => field.setCustomValidity(""));
+}
+namesForm.querySelector("#greeting-cancel-names").addEventListener("click", closeNames);
+namesForm.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !event.isComposing) {
+    event.preventDefault();
+    closeNames();
+  }
+});
+namesForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const blank = fields.find((field) => !field.value.trim());
+  if (blank) {
+    blank.setCustomValidity("Enter a name.");
+    blank.reportValidity();
+    return;
+  }
+  const next = fields.map((field) => field.value);
+  if (next.some((name, position) => name !== names[position])) {
+    names = next;
+    literals.forEach((literal, position) => {
+      literal.textContent = JSON.stringify(names[position]);
+    });
+    index = -1;
+    announcement.textContent = "";
+    renderTrace();
+  }
+  closeNames();
 });
