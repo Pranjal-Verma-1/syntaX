@@ -2,65 +2,68 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
   <meta name="theme-color" content="#080808">
   <meta name="description" content="Paste code into the syntaX workspace to get an explanation, find a bug, or see a suggested fix.">
   <title>Workspace · syntaX</title>
   <link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/workspace.css">
   <script src="/workspace.js" type="module"></script>
 </head>
-<body class="workspace-page">
+<body class="workspace-page" data-pane="code">
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header shell">
-    <a class="brand" href="/" aria-label="syntaX home">
-      <img src="/assets/app-icon.svg" width="32" height="32" alt="">
-      <span class="wordmark">synta<span>X</span></span>
-    </a>
-    <nav class="site-nav" aria-label="Main navigation">
-      <a href="/">Home</a>
-      <a href="/#features">Features</a>
-      <a href="/workspace" aria-current="page">Workspace</a>
-    </nav>
-    <a class="button button-light header-action" href="/#features">View demo <span class="arrow arrow-up-right" aria-hidden="true"></span></a>
+  <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="ic-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-14-2 18"/></symbol>
+    <symbol id="ic-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17V6a1 1 0 0 1 1-1h5l2 3h8a1 1 0 0 1 1 1v2M3 19l2-8h17l-3 8Z"/></symbol>
+    <symbol id="ic-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="ic-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5.5 5.5"/></symbol>
+    <symbol id="ic-diff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M6 5v13m0-7c7 0 11-1 11-6"/><circle cx="6" cy="4" r="2"/><circle cx="6" cy="20" r="2"/><circle cx="17" cy="4" r="2"/></symbol>
+    <symbol id="ic-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h9l5 5v13H5Zm9 0v6h5M8 14h7m-7 3h5"/></symbol>
+    <symbol id="ic-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4c3-1 6-1 9 1 3-2 6-2 9-1v15c-4-1-6-1-9 1-3-2-5-2-9-1Zm9 1v15"/></symbol>
+    <symbol id="ic-more" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="20" cy="12" r="1" fill="currentColor"/></symbol>
+    <symbol id="ic-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4 2.2 6.3L21 13l-6.8 2.2L12 22l-2.4-6.8L3 13l6.6-2.7L12 4Zm7-2 .8 2.2L22 5l-2.2.8L19 8l-.8-2.2L16 5l2.2-.8Z"/></symbol>
+    <symbol id="ic-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+    <symbol id="ic-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m8 10 4 4 4-4"/></symbol>
+    <symbol id="ic-braces" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H7c-2 0-2 2-2 4v2c0 2-1 3-3 3 2 0 3 1 3 3v2c0 2 0 4 2 4h2m6-18h2c2 0 2 2 2 4v2c0 2 1 3 3 3-2 0-3 1-3 3v2c0 2 0 4-2 4h-2"/></symbol>
+    <symbol id="ic-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m8 5 11 7-11 7Z"/></symbol>
+  </svg>
+  <header class="studio-nav">
+    <a class="brand" href="/" aria-label="syntaX home"><img src="/assets/app-icon.svg" width="32" height="32" alt=""><span class="wordmark">synta<span>X</span></span></a>
+    <span class="nav-slash" aria-hidden="true">/</span><h1>Workspace</h1>
+    <nav aria-label="Main navigation"><span class="workspace-cache-status" id="workspace-cache-status" role="status"></span><a class="home-link" href="/">Home</a><a class="demo-link" href="/#features"><svg class="ui-icon" aria-hidden="true"><use href="#ic-play"/></svg> View demo</a></nav>
   </header>
-
-  <main id="main" class="workspace-shell shell surface">
-    <div class="workspace-heading">
-      <h1>Try your own code<span>.</span></h1>
-      <p>Paste a snippet to get an explanation, look for a bug, or see a suggested fix.</p>
+  <main id="main" class="workspace-shell">
+    <div class="studio-tabs" role="tablist" aria-label="Workspace panels">
+      <button id="tab-code" type="button" role="tab" aria-controls="code-panel" aria-selected="true"><svg class="ui-icon" aria-hidden="true"><use href="#ic-code"/></svg> Code</button>
+      <button id="tab-assistant" type="button" role="tab" aria-controls="assistant-panel" aria-selected="false" tabindex="-1"><svg class="ui-icon" aria-hidden="true"><use href="#ic-spark"/></svg> Assistant</button>
     </div>
-
     <form class="editor workspace-editor" id="workspace-form" novalidate>
-      <div class="editor-toolbar">
-        <span class="window-lights" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span class="window-title">Code workspace</span>
-      </div>
       <div class="editor-body">
-        <div class="editor-code workspace-code">
+        <section class="editor-code workspace-code" id="code-panel" aria-labelledby="editor-heading">
+          <div class="pane-heading editor-heading"><h2 id="editor-heading"><span class="heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ic-code"/></svg></span>Code editor</h2>
+            <button type="button" class="tool examples-tool" id="load-example" aria-label="Load Java example" aria-haspopup="dialog" aria-controls="java-example-picker"><svg class="ui-icon" aria-hidden="true"><use href="#ic-book"/></svg> Examples <svg class="ui-icon" aria-hidden="true"><use href="#ic-chevron"/></svg></button>
+          </div>
           <div class="editor-tabbar">
-            <div class="workspace-source-tab">
-              <label class="editor-tab" for="source-code">
-                <span class="file-icon" aria-hidden="true">&lt;/&gt;</span> Your code
-              </label>
-              <span class="source-filename" id="source-filename" hidden></span>
-            </div>
-            <div class="editor-toolbar-actions">
-              <button type="button" class="load-example" id="load-example" aria-haspopup="dialog" aria-controls="java-example-picker">Load Java example</button>
-              <div class="workspace-download-name" id="download-name-field" hidden>
-                <label for="download-name">Download filename</label>
-                <input id="download-name" type="text" value="Main.java" maxlength="128" spellcheck="false" autocomplete="off">
+            <label class="file-tab" for="source-code"><svg class="ui-icon" aria-hidden="true"><use href="#ic-file"/></svg> <span id="source-filename" class="source-filename" hidden></span><span class="untitled">Untitled.java</span></label>
+            <div class="file-tools" aria-label="Editor tools">
+              <button type="button" class="tool" id="open-java-file" aria-label="Open .java file" title="Open .java file"><svg class="ui-icon" aria-hidden="true"><use href="#ic-folder"/></svg><span>Open</span></button>
+              <button type="button" class="tool" id="download-java-file" aria-label="Download .java" title="Download .java" disabled><svg class="ui-icon" aria-hidden="true"><use href="#ic-download"/></svg><span>Download</span></button>
+              <button type="button" class="tool" id="find-in-code" aria-label="Find in code" title="Find in code" aria-expanded="false" aria-controls="code-search"><svg class="ui-icon" aria-hidden="true"><use href="#ic-search"/></svg><span>Find</span></button>
+              <div class="extra-tools">
+                <button type="button" class="tool" id="more-tools" aria-label="More editor tools" title="More editor tools" aria-expanded="false" aria-controls="extra-tools"><svg class="ui-icon" aria-hidden="true"><use href="#ic-more"/></svg></button>
+                <div class="tools-disclosure" id="extra-tools" hidden>
+                  <button type="button" class="tool" id="view-changes" aria-expanded="false" aria-controls="workspace-changes"><svg class="ui-icon" aria-hidden="true"><use href="#ic-diff"/></svg> View changes</button>
+                  <button type="button" class="tool" id="explain-selection" aria-describedby="selection-description gemini-disclosure" disabled><svg class="ui-icon" aria-hidden="true"><use href="#ic-spark"/></svg> Explain selection</button>
+                </div>
               </div>
-              <div class="workspace-file-actions">
-                <button type="button" class="load-example" id="open-java-file">Open .java file</button>
-                <button type="button" class="load-example" id="download-java-file" disabled>Download .java</button>
-              </div>
-              <input type="file" id="java-file-input" accept=".java" hidden>
-              <button type="button" class="load-example" id="explain-selection" aria-describedby="selection-description gemini-disclosure" disabled>Explain selection</button>
-              <button type="button" class="load-example" id="find-in-code" aria-expanded="false" aria-controls="code-search">Find in code</button>
-              <button type="button" class="load-example" id="view-changes" aria-expanded="false" aria-controls="workspace-changes">View changes</button>
               <span id="selection-description" hidden>Select text in the editor.</span>
+              <input type="file" id="java-file-input" accept=".java" hidden>
             </div>
+          </div>
+          <div class="workspace-download-name" id="download-name-field" hidden>
+            <label for="download-name">Download filename</label>
+            <input id="download-name" type="text" value="Main.java" maxlength="128" spellcheck="false" autocomplete="off">
           </div>
           <dialog class="java-example-picker" id="java-example-picker" aria-labelledby="java-example-picker-title">
             <h2 id="java-example-picker-title">Load Java example</h2>
@@ -115,59 +118,34 @@
           </section>
           <div class="workspace-source">
             <div class="workspace-source-preview" aria-hidden="true" hidden><div class="workspace-source-lines"></div></div>
-            <textarea id="source-code" name="code" aria-describedby="code-help" placeholder="Paste your code here…" cols="40" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="__WORKSPACE_CODE_LIMIT__" wrap="soft" required></textarea>
+            <textarea id="source-code" aria-label="Your code" name="code" aria-describedby="code-help" placeholder="Paste or type your Java code…" cols="40" rows="13" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="__WORKSPACE_CODE_LIMIT__" wrap="soft" required></textarea>
           </div>
           <div class="workspace-editor-return" id="workspace-editor-return" hidden></div>
-          <p class="editor-statusbar" id="code-help">Your code is submitted as text.</p>
           <p class="editor-statusbar editor-file-feedback" id="editor-file-feedback" role="status"></p>
           <p class="editor-statusbar editor-fix-feedback" id="editor-fix-feedback" role="status"></p>
-        </div>
-
-        <section class="editor-note workspace-assistant" aria-labelledby="assistant-label">
-          <div class="note-bar">
-            <img src="/assets/app-icon.svg" width="23" height="23" alt="">
-            <span id="assistant-label">syntaX assistant</span>
-          </div>
-          <div class="note-content">
-            <p class="workspace-connection-status" id="workspace-connection-status" role="status"></p>
-            <p class="workspace-cache-status" id="workspace-cache-status" role="status"></p>
-            <p class="workspace-cache-status" id="workspace-update-status" role="status"></p>
-            <button class="button example-control workspace-update-button" id="workspace-update-button" type="button" aria-describedby="workspace-update-status" hidden>Update and reload</button>
-            <div class="analysis-settings">
-              <fieldset class="analysis-options">
-                <legend>What should syntaX do?</legend>
-                <div class="analysis-actions">
-                  <label><input type="radio" name="action" value="explain" checked><span class="button example-control">Explain</span></label>
-                  <label><input type="radio" name="action" value="find-bug"><span class="button example-control">Find a bug</span></label>
-                  <label><input type="radio" name="action" value="suggest-fix"><span class="button example-control">Suggest a fix</span></label>
-                </div>
-              </fieldset>
+          <div class="editor-statusbar studio-status"><span><svg class="ui-icon" aria-hidden="true"><use href="#ic-braces"/></svg> Java</span><span id="cursor-position">Ln 1, Col 1</span><span id="eol-status">LF</span><span>UTF-8</span></div>
+          <span id="code-help" hidden>Your code is submitted as text.</span>
+        </section>
+        <div class="splitter" role="separator" tabindex="0" aria-label="Editor width" aria-orientation="vertical" aria-controls="code-panel assistant-panel" aria-valuenow="60" aria-valuemin="35" aria-valuemax="75" title="Resize panels with drag or arrow keys"></div>
+        <section class="editor-note workspace-assistant" id="assistant-panel" aria-labelledby="assistant-label">
+          <div class="pane-heading assistant-heading"><h2 id="assistant-label"><img src="/assets/mascot-small.png" width="30" height="30" alt="">AI assistant</h2>
               <div class="answer-language">
-                <label for="answer-language">Answer language</label>
+                <label for="answer-language" class="sr-text">Answer language</label>
                 <span class="answer-language-select">
-                  <select id="answer-language" aria-describedby="answer-language-description">
+                  <svg class="ui-icon" aria-hidden="true"><use href="#ic-globe"/></svg><select id="answer-language" aria-describedby="answer-language-description">
                     <option value="en">English</option>
                     <option value="hinglish">Hinglish</option>
                   </select>
                 </span>
                 <span id="answer-language-description" hidden>Hinglish is Hindi in Roman script. This choice applies to your next analysis. Follow-ups use the language of the original answer.</span>
               </div>
-              <button type="button" class="button example-control compiler-error-toggle" id="compiler-error-toggle" aria-expanded="false" aria-controls="compiler-error-panel" hidden>Add compiler error</button>
-            </div>
-            <div class="compiler-error-panel" id="compiler-error-panel" hidden>
-              <label for="compiler-error">Compiler error (optional)</label>
-              <p id="example-compiler-output" hidden>Example compiler output</p>
-              <textarea id="compiler-error" rows="3" data-limit="__COMPILER_ERROR_LIMIT__" aria-describedby="compiler-error-help compiler-error-validation compiler-error-freshness" spellcheck="false" autocomplete="off"></textarea>
-              <p id="compiler-error-help">Up to 4,000 characters.</p>
-              <p id="compiler-error-validation" role="status"></p>
-              <p id="compiler-error-freshness" role="status"></p>
-              <div class="compiler-error-lines" id="compiler-error-lines" role="group" aria-label="Compiler error locations" hidden></div>
-            </div>
-            <p class="analysis-disclosure" id="gemini-disclosure">Analyze code and Explain selection send your full snippet to Google Gemini for context. Find a bug and Suggest a fix also send compiler output that is current. Google may use free-tier submissions to improve its products. <a href="https://ai.google.dev/gemini-api/terms">Google’s Gemini API terms</a></p>
-            <button type="submit" class="button button-dark analyze-button" id="analyze-code" aria-describedby="gemini-disclosure">Analyze code</button>
-            <button type="button" class="button example-control request-control" id="stop-analysis" aria-label="Stop analysis" hidden>Stop</button>
-            <button type="button" class="button example-control request-control" id="retry-analysis" hidden>Retry analysis</button>
+          </div>
+          <div class="note-content">
+            <p class="workspace-connection-status" id="workspace-connection-status" role="status"></p>
 
+            <p class="workspace-cache-status" id="workspace-update-status" role="status"></p>
+            <button class="button example-control workspace-update-button" id="workspace-update-button" type="button" aria-describedby="workspace-update-status" hidden>Update and reload</button>
+            <div class="response-scroll">
             <!--AI_SETUP-->
             <p class="analysis-status" id="change-explanation-status" role="status" hidden></p>
             <button type="button" class="button example-control request-control" id="stop-change-explanation" aria-label="Stop change explanation" hidden>Stop</button>
@@ -183,7 +161,11 @@
             </section>
             <p class="analysis-status" id="analysis-status" role="status"></p>
             <div class="analysis-result" id="analysis-result" aria-live="polite">
-              <p id="analysis-placeholder">Your analysis will appear here.</p>
+              <div id="analysis-placeholder" class="assistant-empty">
+                <div class="mascot-stage"><img width="120" height="120" src="/assets/mascot-small.png" alt=""></div>
+                <h3>Ready when you are.</h3>
+                <p>Choose a mode and analyze your code<br>to get an explanation or a fix.</p>
+              </div>
               <div id="analysis-answer" hidden>
                 <p class="chip chip-accent stale-label" id="analysis-stale" hidden></p>
                 <span class="selection-label" id="analysis-selection" hidden>
@@ -215,6 +197,34 @@
                   </div>
                 </div>
               </div>
+            </div>
+            </div>
+            <div class="analysis-composer">
+            <div class="analysis-settings">
+              <fieldset class="analysis-options">
+                <legend>Analysis mode</legend>
+                <div class="analysis-actions">
+                  <label><input type="radio" name="action" value="explain" checked><span class="button example-control"><svg class="ui-icon" aria-hidden="true"><use href="#ic-code"/></svg> Explain</span></label>
+                  <label><input type="radio" name="action" value="find-bug"><span class="button example-control"><svg class="ui-icon" aria-hidden="true"><use href="#ic-search"/></svg> Find a bug</span></label>
+                  <label><input type="radio" name="action" value="suggest-fix"><span class="button example-control"><svg class="ui-icon" aria-hidden="true"><use href="#ic-spark"/></svg> Suggest a fix</span></label>
+                </div>
+              </fieldset>
+              <button type="button" class="button example-control compiler-error-toggle" id="compiler-error-toggle" aria-expanded="false" aria-controls="compiler-error-panel" hidden>Add compiler error</button>
+            </div>
+            <div class="compiler-error-panel" id="compiler-error-panel" hidden>
+              <label for="compiler-error">Compiler error (optional)</label>
+              <p id="example-compiler-output" hidden>Example compiler output</p>
+              <textarea id="compiler-error" rows="3" data-limit="__COMPILER_ERROR_LIMIT__" aria-describedby="compiler-error-help compiler-error-validation compiler-error-freshness" spellcheck="false" autocomplete="off"></textarea>
+              <p id="compiler-error-help">Up to 4,000 characters.</p>
+              <p id="compiler-error-validation" role="status"></p>
+              <p id="compiler-error-freshness" role="status"></p>
+              <div class="compiler-error-lines" id="compiler-error-lines" role="group" aria-label="Compiler error locations" hidden></div>
+            </div>
+            <button type="submit" class="button button-dark analyze-button" id="analyze-code" aria-describedby="gemini-disclosure">Analyze code</button>
+            <button type="button" class="button example-control request-control" id="stop-analysis" aria-label="Stop analysis" hidden>Stop</button>
+            <button type="button" class="button example-control request-control" id="retry-analysis" hidden>Retry analysis</button>
+
+            <p class="analysis-disclosure" id="gemini-disclosure">Analyze code and Explain selection send the full snippet to Google Gemini. Bug and fix requests include current compiler output. Google may use free-tier submissions to improve its products. <a href="https://ai.google.dev/gemini-api/terms">Data terms</a></p>
             </div>
           </div>
         </section>

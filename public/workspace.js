@@ -1,3 +1,4 @@
+import { setupWorkspaceLayout, showPanelFor } from "./workspace-layout.js";
 import { enableCodeSearch } from "./workspace-code-search.js";
 import { changedLineGroups, renderWorkspaceChanges } from "./workspace-changes.js";
 import { describeRange, enhanceCodeEditor, replaceEditorSelection, revealEditorSelection } from "./workspace-code-editor.js";
@@ -189,6 +190,7 @@ let savedDraft = readWorkspaceDraft(editor.maxLength);
 let draftAttached = Boolean(pastedHandoff);
 let draftReplacementDeclined = false;
 enhanceCodeEditor(editor);
+setupWorkspaceLayout();
 syncDraftPrompt();
 syncCompilerError();
 
@@ -237,6 +239,7 @@ function syncCompilerErrorLines() {
     button.addEventListener("click", () => {
       const current = currentCompilerLineTargets().get(line);
       if (!current) return;
+      showPanelFor(editor);
       revealEditorSelection(editor, current.start, current.end);
       readSelection();
     });
@@ -276,6 +279,7 @@ function showSourceFile(file) {
   sourceFile = name ? { name, origin, lineEnding } : undefined;
   sourceFilename.textContent = name;
   sourceFilename.title = name;
+  document.querySelector("#eol-status").textContent = lineEnding === "\r\n" ? "CRLF" : "LF";
   sourceFilename.hidden = !name;
   if (!sourceFile) downloadName.value = file.name;
 }
@@ -524,6 +528,7 @@ async function startChangeExplanation(snapshot, button) {
   pendingChangeExplanation?.controller.abort();
   const request = { ...snapshot, controller: new AbortController() };
   const { baseline, source, index, selection, filename, lines, submission } = request;
+  showPanelFor(stopChange);
   pendingChangeExplanation = request;
   changeRetry.clear();
   if (analysisRetry.clear()) setStatus("");
@@ -617,7 +622,11 @@ function showWorkspaceChanges(show) {
   syncChanges();
 }
 
-viewChanges.addEventListener("click", () => showWorkspaceChanges(changesPanel.hidden));
+viewChanges.addEventListener("click", () => {
+  showWorkspaceChanges(changesPanel.hidden);
+  const trigger = document.querySelector("#more-tools");
+  (changesPanel.hidden ? trigger : changesTitle).focus();
+});
 
 function hasCurrentExplanationReturn() {
   return explanationReturn?.isCurrent();
@@ -640,6 +649,7 @@ function mountExplanationReturn() {
 }
 
 function jumpToEditorSelection({ start, end }, target) {
+  showPanelFor(editor);
   explanationReturn = target;
   mountExplanationReturn();
   revealEditorSelection(editor, start, end);
@@ -658,6 +668,7 @@ function jumpToChange(origin, revealOrigin) {
     return;
   }
   explanationReturn = { origin, revealOrigin, isCurrent, deletedGroupIndex: change.index };
+  showPanelFor(editor);
   showWorkspaceChanges(true);
   const group = changesList.children[change.index];
   if (group) {
@@ -674,6 +685,7 @@ backToExplanation.addEventListener("click", () => {
   }
   const { origin, revealOrigin } = explanationReturn;
   clearExplanationReturn();
+  showPanelFor(origin);
   revealOrigin?.();
   origin.focus({ preventScroll: true });
   origin.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
@@ -756,6 +768,7 @@ applyButton.addEventListener("click", () => {
   const updated = editor.value.slice(0, start) + replacement + editor.value.slice(start + original.length);
   appliedSource = updated;
   applyError = "";
+  showPanelFor(editor);
   replaceEditorSelection(editor, start, start + original.length, replacement);
   if (editor.value !== updated) {
     appliedSource = null;
@@ -890,6 +903,8 @@ editor.addEventListener("input", () => {
   syncCompilerErrorLines();
   if (editor.hasAttribute("aria-invalid")) {
     editor.removeAttribute("aria-invalid");
+    editor.removeAttribute("aria-errormessage");
+    fileFeedback.textContent = "";
     setStatus("");
   }
   markAnswer();
@@ -1227,7 +1242,10 @@ function runAnalysis(input) {
   const submission = { ...input, language: answerLanguage.value, ...(diagnostic ? { diagnostic } : {}) };
   if (!submission.code.trim()) {
     editor.setAttribute("aria-invalid", "true");
+    fileFeedback.textContent = "Enter code or load a Java example first.";
+    editor.setAttribute("aria-errormessage", "editor-file-feedback");
     setStatus("Enter code or load the Java example first.", true);
+    showPanelFor(editor);
     editor.focus();
     return;
   }
@@ -1239,6 +1257,7 @@ async function startAnalysis(snapshot) {
   if (isOffline()) return;
   const request = { ...snapshot, controller: new AbortController(), trigger: document.activeElement };
   const { baseline, submission, trigger } = request;
+  showPanelFor(analyze);
   pendingAnalysis = request;
   analysisRetry.clear();
   if (changeRetry.clear()) {
@@ -1286,6 +1305,10 @@ async function startAnalysis(snapshot) {
     fix.hidden = !correction.childElementCount;
     placeholder.hidden = true;
     answer.hidden = false;
+    if (document.body.dataset.pane === "assistant" || !matchMedia("(max-width: 799px)").matches) {
+      document.querySelector(".response-scroll").scrollTop = 0;
+      answer.scrollIntoView({ block: "nearest" });
+    }
     markAnswer();
     setStatus("");
   } catch {
@@ -1300,8 +1323,7 @@ async function startAnalysis(snapshot) {
       syncAnalysisControls();
       syncFollowUp();
       if (restoreFocus) {
-        const originalButton = trigger === explainSelection && !explainSelection.disabled ? explainSelection : analyze;
-        (!retryAnalysis.hidden && !retryAnalysis.disabled ? retryAnalysis : originalButton).focus();
+        (!retryAnalysis.hidden && !retryAnalysis.disabled ? retryAnalysis : analyze).focus();
       }
     }
   }
@@ -1336,6 +1358,9 @@ workspaceUpdate = setupWorkspaceUpdate({
     location.reload();
   },
   offerDownload() {
-    if (!downloadButton.disabled) downloadButton.focus();
+    if (!downloadButton.disabled) {
+      showPanelFor(editor);
+      downloadButton.focus();
+    }
   },
 });

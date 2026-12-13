@@ -93,8 +93,26 @@ export function enhanceCodeEditor(editor) {
     syncScroll();
   }
 
+  const position = document.querySelector("#cursor-position");
+  let activeLine;
+  function syncCursor() {
+    const offset = editor.selectionDirection === "backward" ? editor.selectionStart : editor.selectionEnd;
+    const prefix = editor.value.slice(0, offset);
+    const number = prefix.split("\n").length;
+    const row = lines.children[number - 1];
+    if (row !== activeLine) {
+      activeLine?.classList.remove("is-active");
+      row?.classList.add("is-active");
+      activeLine = row;
+    }
+    position.textContent = `Ln ${number}, Col ${offset - prefix.lastIndexOf("\n")}`;
+  }
+  for (const event of ["selectionchange", "select", "keyup", "click", "focus"]) {
+    editor.addEventListener(event, syncCursor);
+  }
   function render() {
     lines.replaceChildren(highlightedLines(editor.value));
+    syncCursor();
     syncViewport();
   }
 
@@ -169,6 +187,7 @@ function scrollEditorRange(editor, start, end, scrollPage = true) {
   }
 
   if (!scrollPage) return;
+  editor.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
   const editorTop = editor.getBoundingClientRect().top;
   const visibleTop = editorTop + top - editor.scrollTop;
   const visibleBottom = editorTop + Math.min(bottom, top + height) - editor.scrollTop;
