@@ -66,6 +66,11 @@ const answer = document.querySelector("#analysis-answer");
 const answerSummary = document.querySelector("#analysis-summary");
 const stale = document.querySelector("#analysis-stale");
 const placeholder = document.querySelector("#analysis-placeholder");
+const readyTitle = document.querySelector("#ready-title");
+const readyHint = document.querySelector("#ready-hint");
+const findingLabel = document.querySelector("#finding-label");
+const findingLocation = document.querySelector("#finding-location");
+let findingRange;
 const fix = document.querySelector("#analysis-fix");
 const applyPreview = document.querySelector("#analysis-apply");
 const applyButton = document.querySelector("#apply-fix");
@@ -324,6 +329,7 @@ function loadEditorSource(code, file, { restoring = false, action, diagnostic } 
   syncDownload();
   syncDraftPrompt();
   markAnswer();
+  updateReadyMessage();
   editor.focus();
   return true;
 }
@@ -378,10 +384,28 @@ document.querySelector("#discard-draft").addEventListener("click", () => {
   editor.focus();
 });
 
+function updateReadyMessage() {
+  if (placeholder.hidden) return;
+  const hasCode = Boolean(editor.value.trim());
+  const name = sourceFile?.name || "Your snippet";
+  const title = hasCode ? name + " is ready" : "Ready when you are.";
+  let hint = "Paste code or open a Java file to begin.";
+  if (selectedRange) {
+    const { code, start, end } = selectedRange;
+    const count = code.slice(start, end).replace(/\n$/, "").split("\n").length;
+    hint = count + (count === 1 ? " line selected" : " lines selected") + " · Choose Explain selection in the editor.";
+  } else if (hasCode) {
+    hint = "Choose a mode below, then select Analyze code.";
+  }
+  if (readyTitle.textContent !== title) readyTitle.textContent = title;
+  if (readyHint.textContent !== hint) readyHint.textContent = hint;
+}
+
 function readSelection() {
   const { value: code, selectionStart: start, selectionEnd: end, selectionDirection: direction } = editor;
   editorRange = { code, start, end, direction };
   selectedRange = code.slice(start, end).trim() ? editorRange : null;
+  updateReadyMessage();
   explainSelection.disabled = !selectedRange;
   selectionDescription.textContent = selectedRange
     ? `${describeRange(code, start, end)} selected.`
@@ -814,14 +838,39 @@ function markAnswer() {
   stale.hidden = !changedCode && !changedAction && !changedDiagnostic;
   stale.textContent = changedCode ? "Answer for an earlier snippet"
     : changedAction ? "Answer for the previous action" : "Answer for an earlier compiler error";
+  findingLocation.hidden = !findingRange || !stale.hidden || selectionAnalysisBaseline !== documentBaseline;
+  answer.toggleAttribute("data-applied", appliedSource !== null && editor.value === appliedSource);
   updateApplyPreview(changedCode, changedAction, changedDiagnostic);
   updateSelectionLabel(changedCode);
   syncFollowUp();
 }
 
+function presentFinding(submission, result) {
+  const { action, code } = submission;
+  const excerpt = action === "find-bug" ? result.bugSource : pendingEdit?.original;
+  const start = typeof excerpt === "string" && excerpt.trim() ? code.indexOf(excerpt) : -1;
+  findingRange = start >= 0 && start === code.lastIndexOf(excerpt)
+    ? { start, end: start + excerpt.length } : null;
+  answer.dataset.kind = pendingEdit ? "fix" : findingRange ? "bug" : "answer";
+  findingLabel.textContent = pendingEdit ? "Suggested fix" : findingRange ? "Possible bug"
+    : action === "explain" ? "Explanation" : "Code review";
+  if (findingRange) findingLocation.textContent = describeRange(code, start, findingRange.end);
+}
+
+findingLocation.addEventListener("click", () => {
+  const analysis = lastAnalysis;
+  const isCurrent = () => analysis === lastAnalysis && selectionAnalysisBaseline === documentBaseline &&
+    !analysisInputChanged(analysis) && analysis.action === form.elements.action.value;
+  if (findingRange && isCurrent()) jumpToEditorSelection(findingRange, { origin: findingLocation, isCurrent });
+});
+
 function setStatus(message, error = false) {
   status.textContent = message;
-  status.toggleAttribute("data-error", error);
+  status.toggleAttribute("data-error", error && Boolean(message));
+  status.toggleAttribute("data-thinking", Boolean(message && pendingAnalysis && !error));
+  if (message && (pendingAnalysis || error) && status.getClientRects().length) {
+    status.scrollIntoView({ block: "nearest" });
+  }
 }
 
 function appendProse(container, text) {
@@ -1268,7 +1317,7 @@ async function startAnalysis(snapshot) {
   clearExplanationReturn();
   cancelPendingFollowUps();
   if ([analyze, explainSelection, retryAnalysis].includes(trigger)) stopAnalysis.focus();
-  setStatus(submission.selection ? "Explaining the selected code." : "Analyzing the submitted snippet.");
+  setStatus(submission.selection ? "Explaining the selected code." : "Analyzing your code");
 
   try {
     const response = await postAnalysis(submission, request.controller);
@@ -1295,6 +1344,7 @@ async function startAnalysis(snapshot) {
     answerSummary.hidden = !summary;
     const canCopy = submission.action === "suggest-fix";
     pendingEdit = canCopy && uniqueEditStart(result.edit, submission.code) >= 0 ? result.edit : null;
+    presentFinding(submission, result);
     appliedSource = null;
     applyError = "";
     document.querySelector("#edit-before").textContent = pendingEdit?.original ?? "";

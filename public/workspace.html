@@ -162,9 +162,11 @@
             <p class="analysis-status" id="analysis-status" role="status"></p>
             <div class="analysis-result" id="analysis-result" aria-live="polite">
               <div id="analysis-placeholder" class="assistant-empty">
-                <div class="mascot-stage"><img width="120" height="120" src="/assets/mascot-small.png" alt=""></div>
-                <h3>Ready when you are.</h3>
-                <p>Choose a mode and analyze your code<br>to get an explanation or a fix.</p>
+                <div class="mascot-stage" aria-hidden="true">
+                  <span class="buddy"><img width="102" height="102" src="/assets/mascot-small.png" alt=""></span>
+                </div>
+                <h3 id="ready-title">Ready when you are.</h3>
+                <p id="ready-hint">Paste code or open a Java file to begin.</p>
               </div>
               <div id="analysis-answer" hidden>
                 <p class="chip chip-accent stale-label" id="analysis-stale" hidden></p>
@@ -172,6 +174,11 @@
                   <button type="button" class="chip chip-accent" id="return-selection" hidden></button>
                   <span id="stale-selection-range" hidden></span>
                 </span>
+                <div class="finding">
+                  <img src="/assets/mascot-small.png" width="36" height="36" alt="">
+                  <span id="finding-label"></span>
+                  <button type="button" id="finding-location" hidden></button>
+                </div>
                 <h2 id="analysis-summary"></h2>
                 <div class="analysis-explanation" id="analysis-explanation"></div>
                 <div id="analysis-fix" hidden>

@@ -240,6 +240,13 @@ async function analyze(request, env) {
       description: `A concise plain-text explanation in ${proseLanguage}, matching the language of summary.`,
     },
   };
+  const checkingBug = !followUp && input.action === "find-bug";
+  if (checkingBug) {
+    analysisFields.bugSource = {
+      type: "string",
+      description: "For a concrete bug, quote the shortest unique source excerpt containing it, verbatim. Use an empty string if no specific location is clear or no bug is evident.",
+    };
+  }
   const changeFields = { summary: analysisFields.summary, explanation: analysisFields.explanation };
   const context = change ? JSON.stringify(followUp ? { filename: input.filename, ...change, ...followUp } : change) : followUp ? JSON.stringify({
     code: input.code,
@@ -323,6 +330,9 @@ async function analyze(request, env) {
     }
     const summary = typeof result.summary === "string" ? result.summary.trim() : "";
     if (change) return json({ summary, explanation: result.explanation });
+    const excerpt = result.bugSource;
+    const located = checkingBug && typeof excerpt === "string" && excerpt.trim() &&
+      input.code.includes(excerpt) && input.code.indexOf(excerpt) === input.code.lastIndexOf(excerpt);
     const edit = canEdit && validateEdit(result.edit, input.code);
     return json({
       summary,
@@ -331,6 +341,7 @@ async function analyze(request, env) {
       model,
       modelVersion: payload.modelVersion ?? model,
       ...(edit ? { edit } : {}),
+      ...(located ? { bugSource: excerpt } : {}),
     });
   } catch {
     if (request.signal.aborted) return json({ error: "Analysis stopped." }, 499);

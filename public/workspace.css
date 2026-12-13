@@ -178,3 +178,120 @@
 @container (max-width: 355px) {
   .analysis-actions .ui-icon { display: none; }
 }
+
+/* The eyelids sit over the eyes in the square mascot artwork. */
+.buddy {
+  position: relative;
+  display: block;
+  width: 102px;
+  height: 102px;
+  transform: rotate(-7deg);
+}
+.mascot-stage .buddy img { display: block; transform: none; }
+.buddy::before, .buddy::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: 40%;
+  width: 15%;
+  height: 22%;
+  border-radius: 50%;
+  background: linear-gradient(#fa5034 43%, #a32319 49%, #ed3523 57%);
+  transform: scaleY(0);
+}
+.buddy::before { left: 35%; }
+.buddy::after { left: 49.6%; }
+.assistant-empty { max-width: 100%; overflow-wrap: anywhere; }
+.assistant-empty #ready-hint { max-width: 32ch; margin: auto; }
+.workspace-assistant .analysis-result { min-width: 0; flex-shrink: 0; overflow-wrap: anywhere; }
+.workspace-assistant .analysis-result:has(.assistant-empty:not([hidden])) { flex-basis: auto; }
+#analysis-status:is([data-thinking], [data-error]) {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+  padding: 16px;
+  margin: 18px 0;
+  border-radius: 14px;
+  color: #302a26;
+  background: #f1eee9;
+  font-size: 15px;
+  line-height: 1.5;
+}
+#analysis-status:is([data-thinking], [data-error])::before {
+  content: "";
+  flex: 0 0 48px;
+  height: 48px;
+  background: url("/assets/mascot-small.png") center / contain no-repeat;
+}
+#analysis-status[data-error] { background: #ffebe3; color: #842d1c; }
+#analysis-status[data-error]::before { transform: rotate(19deg) translateY(3px); filter: saturate(.76); }
+#analysis-status[data-thinking]::after {
+  content: "";
+  flex: 0 0 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #db4a2f;
+  box-shadow: -9px 0 #db4a2f, 9px 0 #db4a2f;
+  margin: 0 10px 0 auto;
+}
+#analysis-status:is([data-thinking], [data-error]) + #analysis-result:has(#analysis-answer[hidden]) { display: none; }
+.response-scroll:has(#analysis-answer[hidden]):has(#change-explanation[hidden]) #analysis-status:is([data-thinking], [data-error]) {
+  margin-block: auto;
+  padding-block: 22px;
+}
+.finding {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 750;
+}
+.finding img { flex: none; }
+[data-kind="bug"] .finding img { transform: rotate(-16deg); }
+[data-kind="bug"] .finding { color: #a53520; }
+.finding button {
+  background: #efede8;
+  border: 0;
+  border-radius: 12px;
+  color: #332f2c;
+  padding: 7px 12px;
+  cursor: pointer;
+  font: inherit;
+}
+.finding button:hover { background: #e7e1da; }
+.workspace-assistant #analysis-summary { line-height: 1.28; margin: 0 0 14px; text-wrap: pretty; }
+.workspace-assistant .analysis-result pre { padding: 12px; line-height: 1.65; border-radius: 10px; }
+.workspace-assistant .analysis-explanation p { margin-block: 12px; }
+.workspace-assistant .analysis-edit-row:last-of-type pre { background: #def3e5; color: #154b32; }
+#analysis-answer[data-applied] .finding { color: #23784b; }
+.workspace-page #editor-fix-feedback { color: #95edb6; }
+.response-scroll:has(#analysis-answer[hidden]):has(#change-explanation[hidden]) #analysis-status[data-thinking] {
+  flex-direction: column;
+  text-align: center;
+  font-weight: 750;
+  background: transparent;
+}
+.response-scroll:has(#analysis-answer[hidden]) #analysis-status[data-thinking]::before {
+  flex-basis: 86px;
+  width: 86px;
+}
+.response-scroll:has(#analysis-answer[hidden]) #analysis-status[data-thinking]::after { width: 6px; margin: 0 auto; }
+.finding button:focus-visible { outline: 2px solid #b63721; outline-offset: 3px; }
+#analysis-answer[data-applied] .finding img { transform: rotate(8deg); }
+@keyframes buddy-cheer { 50% { transform: translateY(-4px) rotate(14deg); } }
+@keyframes buddy-float { 50% { transform: translateY(-5px) rotate(-3deg); } }
+@keyframes buddy-blink { 0%, 94%, 100% { transform: scaleY(0); } 97% { transform: scaleY(1); } }
+@keyframes buddy-think { from { transform: rotate(-12deg); } to { transform: translateY(-3px) rotate(11deg); } }
+@keyframes thinking-dots { 50% { opacity: .35; transform: translateY(-2px); } }
+@keyframes answer-in { from { opacity: .2; transform: translateY(5px); } }
+@media (prefers-reduced-motion: no-preference) {
+  #analysis-answer[data-applied] .finding img { animation: buddy-cheer 350ms ease-out; }
+  .buddy { animation: buddy-float 4s ease-in-out infinite; }
+  .buddy::before, .buddy::after { animation: buddy-blink 4.8s ease-in-out infinite; }
+  #analysis-status[data-thinking]::before { animation: buddy-think 850ms ease-in-out alternate infinite; }
+  #analysis-status[data-thinking]::after { animation: thinking-dots 850ms ease-in-out infinite; }
+  #analysis-answer .finding, #analysis-explanation > *, #analysis-status[data-error] { animation: answer-in 240ms ease-out; }
+}
