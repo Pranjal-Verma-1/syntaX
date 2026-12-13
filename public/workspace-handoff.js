@@ -16,7 +16,7 @@ export function bindWorkspaceHandoff(root, readOpening, { keepMatchingFile = tru
   function request(replace = false) {
     const opening = readOpening();
     if (!opening) return;
-    const { language, ...file } = opening;
+    const { language, selection, ...file } = opening;
     if (!file.code.trim()) {
       navigate();
       return;
@@ -37,7 +37,7 @@ export function bindWorkspaceHandoff(root, readOpening, { keepMatchingFile = tru
       return;
     }
 
-    if (!saveWorkspaceHandoff(matches && keepMatchingFile ? draft : file, { language })) {
+    if (!saveWorkspaceHandoff(matches && keepMatchingFile ? draft : file, { language, selection })) {
       status.textContent = "Couldn’t transfer your snippet in this tab. Your code is still here.";
       return;
     }

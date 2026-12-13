@@ -38,12 +38,19 @@ export function writeWorkspaceDraft(draft) {
   }
 }
 
-export function saveWorkspaceHandoff(draft, { language } = {}) {
+function handoffSelection(code, selection) {
+  const { start, end } = selection ?? {};
+  if (!Number.isInteger(start) || !Number.isInteger(end) ||
+      start < 0 || end <= start || end > code.length || !code.slice(start, end).trim()) return undefined;
+  return { start, end };
+}
+
+export function saveWorkspaceHandoff(draft, { language, selection } = {}) {
   try {
     const storage = window.sessionStorage;
     const opening = { ...draft, baseline: { code: draft.code, kind: "open" } };
     const preferences = isAnswerLanguage(language) ? { language } : {};
-    storage.setItem(handoffKey, JSON.stringify({ ...opening, ...preferences }));
+    storage.setItem(handoffKey, JSON.stringify({ ...opening, ...preferences, selection: handoffSelection(draft.code, selection) }));
     if (writeWorkspaceDraft(opening)) return true;
     storage.removeItem(handoffKey);
     return false;
@@ -61,7 +68,12 @@ export function consumeWorkspaceHandoff() {
     storage.removeItem(handoffKey);
     const opening = JSON.parse(pending);
     const draft = parseDraft(opening, workspaceCodeLimit);
-    return draft && (isAnswerLanguage(opening.language) ? { ...draft, language: opening.language } : draft);
+    if (!draft) return null;
+    return {
+      ...draft,
+      ...(isAnswerLanguage(opening.language) ? { language: opening.language } : {}),
+      selection: handoffSelection(draft.code, opening.selection),
+    };
   } catch {
     return null;
   }

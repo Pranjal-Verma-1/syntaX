@@ -50,12 +50,24 @@ function updateExplanation() {
 }
 
 bindPreviewLanguage(language, false, updateExplanation);
+
+function greetingSelection() {
+  if (index < 0) return undefined;
+  const before = document.createRange();
+  before.selectNodeContents(source);
+  before.setEndBefore(printLine);
+  const line = printLine.textContent;
+  const start = before.toString().length + line.length - line.trimStart().length;
+  return { start, end: start + line.trim().length };
+}
+
 const handoff = bindWorkspaceHandoff(heroEditor, () => namesForm.hidden ? {
   code: source.textContent,
   name: "Main.java",
   origin: "example",
   lineEnding: "\n",
   language: language.value,
+  selection: greetingSelection(),
 } : null, { keepMatchingFile: false });
 openWorkspace.addEventListener("click", () => handoff.request());
 

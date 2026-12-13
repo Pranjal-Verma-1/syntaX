@@ -421,6 +421,10 @@ window.addEventListener("pageshow", (event) => {
   readSelection();
   syncDownload();
 });
+if (pastedHandoff?.selection && editor.value === pastedHandoff.code) {
+  const { start, end } = pastedHandoff.selection;
+  revealEditorSelection(editor, start, end);
+}
 readSelection();
 syncDownload();
 enableCodeSearch(editor, readSelection);
