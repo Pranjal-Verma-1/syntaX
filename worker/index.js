@@ -460,6 +460,16 @@ export default {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
     }
+    if (pathname === "/api/auth-config") {
+      const { FIREBASE_API_KEY, FIREBASE_AUTH_DOMAIN, FIREBASE_PROJECT_ID, FIREBASE_APP_ID } = env;
+      const config = {
+        apiKey: FIREBASE_API_KEY?.trim(),
+        authDomain: FIREBASE_AUTH_DOMAIN?.trim(),
+        projectId: FIREBASE_PROJECT_ID?.trim(),
+        appId: FIREBASE_APP_ID?.trim(),
+      };
+      return json({ config: Object.values(config).every(Boolean) ? config : null });
+    }
     const file = Object.hasOwn(assets, pathname) ? assets[pathname] : null;
     if (!file) return new Response("Page not found", { status: 404 });
 

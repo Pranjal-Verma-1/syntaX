@@ -1,0 +1,84 @@
+.account-trigger, .account-action, .account-close {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 36px;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.account-trigger img, .account-image { border-radius: 50%; object-fit: cover; }
+.account-trigger [hidden], .account-dialog [hidden] { display: none; }
+.account-dialog {
+  --account-surface: #fff;
+  --account-text: #191818;
+  --account-muted: #5f5652;
+  --account-border: #ded7d3;
+  box-sizing: border-box;
+  width: min(25rem, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  padding: 28px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--account-border);
+  border-radius: 22px;
+  background: var(--account-surface);
+  color: var(--account-text);
+  text-align: center;
+}
+[data-theme="dark"] .account-dialog {
+  --account-surface: #201e1d;
+  --account-text: #fff8f4;
+  --account-muted: #d1c4bd;
+  --account-border: #514843;
+}
+.account-dialog::backdrop { background: rgb(0 0 0 / 60%); }
+.account-dialog h2 { margin: 12px 0 8px; font-size: 1.4rem; }
+.account-dialog p { color: var(--account-muted); }
+.account-close {
+  position: absolute;
+  inset: 8px 8px auto auto;
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+}
+.account-action {
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 8px 20px;
+  color: var(--account-surface);
+  background: var(--account-text);
+  border: 0;
+  border-radius: 999px;
+}
+.account-action:disabled { cursor: default; opacity: .65; }
+.account-status { margin: 10px 0 0; font-size: .875rem; }
+.account-status:empty { margin: 0; }
+@media (max-width: 440px) {
+  .site-nav:has(.account-trigger) { gap: clamp(8px, 4vw, 18px); }
+  .studio-nav .account-trigger:has(img:not([hidden])) { padding: 4px; }
+  .studio-nav .account-trigger:has(img:not([hidden])) span { display: none; }
+}
+@media (max-width: 440px) {
+  .studio-nav .nav-slash { display: none; }
+  .studio-nav h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}

@@ -12,13 +12,16 @@
 
   function apply() {
     root.dataset.theme = preference === "system" ? (systemDark.matches ? "dark" : "light") : preference;
-    document.querySelector('meta[name="theme-color"]').content =
-      root.dataset.theme === "dark" ? "#101111" : "#f2f1ee";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta && location.pathname.startsWith("/workspace")) {
+      meta.content = root.dataset.theme === "dark" ? "#101111" : "#f2f1ee";
+    }
   }
   apply();
   systemDark.addEventListener("change", () => { if (preference === "system") apply(); });
   document.addEventListener("DOMContentLoaded", () => {
     const selector = document.getElementById("workspace-theme");
+    if (!selector) return;
     selector.value = preference;
     selector.addEventListener("change", () => {
       preference = selector.value;
