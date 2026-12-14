@@ -1,3 +1,4 @@
+import { codeLanguages } from "./code-languages.js";
 import { isAnswerLanguage } from "./answer-language.js";
 
 export const workspaceCodeLimit = 12_000;
@@ -8,11 +9,12 @@ const origins = new Set(["import", "paste", "example"]);
 
 function parseDraft(data, limit) {
   if (!data) return null;
-  const { code, name, origin, lineEnding, baseline } = data;
+  const { code, name, origin, lineEnding, baseline, codeLanguage = "java" } = data;
   if (typeof code !== "string" || !code.trim() || code.length > limit || code.includes("\r") ||
-      typeof name !== "string" || !/\.java$/i.test(name) || !origins.has(origin) ||
+      typeof name !== "string" || !/\.(?:java|py)$/i.test(name) || !origins.has(origin) ||
+      typeof codeLanguage !== "string" || !Object.hasOwn(codeLanguages, codeLanguage) ||
       (lineEnding !== "\n" && lineEnding !== "\r\n")) return null;
-  const draft = { code, name, origin, lineEnding };
+  const draft = { code, name, origin, lineEnding, codeLanguage };
   if (typeof baseline?.code === "string" && baseline.code.length <= limit && !baseline.code.includes("\r") &&
       (baseline.kind === "open" || baseline.kind === "restore")) {
     draft.baseline = { code: baseline.code, kind: baseline.kind };

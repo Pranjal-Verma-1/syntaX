@@ -45,12 +45,12 @@
       <div class="editor-body">
         <section class="editor-code workspace-code" id="code-panel" aria-labelledby="editor-heading">
           <div class="pane-heading editor-heading"><h2 id="editor-heading"><span class="heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ic-code"/></svg></span>Code editor</h2>
-            <button type="button" class="tool examples-tool" id="load-example" aria-label="Load Java example" aria-haspopup="dialog" aria-controls="java-example-picker"><svg class="ui-icon" aria-hidden="true"><use href="#ic-book"/></svg> Examples <svg class="ui-icon" aria-hidden="true"><use href="#ic-chevron"/></svg></button>
+            <button type="button" class="tool examples-tool" id="load-example" aria-label="Load code example" aria-haspopup="dialog" aria-controls="java-example-picker"><svg class="ui-icon" aria-hidden="true"><use href="#ic-book"/></svg> Examples <svg class="ui-icon" aria-hidden="true"><use href="#ic-chevron"/></svg></button>
           </div>
           <div class="editor-tabbar">
             <label class="file-tab" for="source-code"><svg class="ui-icon" aria-hidden="true"><use href="#ic-file"/></svg> <span id="source-filename" class="source-filename" hidden></span><span class="untitled">Untitled.java</span></label>
             <div class="file-tools" aria-label="Editor tools">
-              <button type="button" class="tool" id="open-java-file" aria-label="Open .java file" title="Open .java file"><svg class="ui-icon" aria-hidden="true"><use href="#ic-folder"/></svg><span>Open</span></button>
+              <button type="button" class="tool" id="open-java-file" aria-label="Open .java or .py file" title="Open .java or .py file"><svg class="ui-icon" aria-hidden="true"><use href="#ic-folder"/></svg><span>Open</span></button>
               <button type="button" class="tool" id="download-java-file" aria-label="Download .java" title="Download .java" disabled><svg class="ui-icon" aria-hidden="true"><use href="#ic-download"/></svg><span>Download</span></button>
               <button type="button" class="tool" id="find-in-code" aria-label="Find in code" title="Find in code" aria-expanded="false" aria-controls="code-search"><svg class="ui-icon" aria-hidden="true"><use href="#ic-search"/></svg><span>Find</span></button>
               <div class="extra-tools">
@@ -61,7 +61,7 @@
                 </div>
               </div>
               <span id="selection-description" hidden>Select text in the editor.</span>
-              <input type="file" id="java-file-input" accept=".java" hidden>
+              <input type="file" id="java-file-input" accept=".java,.py" hidden>
             </div>
           </div>
           <div class="workspace-download-name" id="download-name-field" hidden>
@@ -69,11 +69,12 @@
             <input id="download-name" type="text" value="Main.java" maxlength="128" spellcheck="false" autocomplete="off">
           </div>
           <dialog class="java-example-picker" id="java-example-picker" aria-labelledby="java-example-picker-title">
-            <h2 id="java-example-picker-title">Load Java example</h2>
+            <h2 id="java-example-picker-title">Load code example</h2>
             <div class="java-example-choices">
               <button type="button" class="button example-control" id="load-array-example" autofocus>Array index out of bounds</button>
               <button type="button" class="button example-control" id="load-marks-example">Integer division</button>
               <button type="button" class="button example-control" id="load-symbol-example">Cannot find symbol</button>
+              <button type="button" class="button example-control" id="load-python-example">Python · Early return in a loop</button>
             </div>
             <button type="button" class="button example-control java-example-cancel" id="cancel-java-example">Cancel</button>
           </dialog>
@@ -126,7 +127,7 @@
           <div class="workspace-editor-return" id="workspace-editor-return" hidden></div>
           <p class="editor-statusbar editor-file-feedback" id="editor-file-feedback" role="status"></p>
           <p class="editor-statusbar editor-fix-feedback" id="editor-fix-feedback" role="status"></p>
-          <div class="editor-statusbar studio-status"><span><svg class="ui-icon" aria-hidden="true"><use href="#ic-braces"/></svg> Java</span><span id="cursor-position">Ln 1, Col 1</span><span id="eol-status">LF</span><span>UTF-8</span></div>
+          <div class="editor-statusbar studio-status"><label class="code-language"><span>Code</span><select id="code-language" aria-label="Code language"><option value="java">Java</option><option value="python">Python</option></select></label><span id="cursor-position">Ln 1, Col 1</span><span id="eol-status">LF</span><span>UTF-8</span></div>
           <span id="code-help" hidden>Your code is submitted as text.</span>
         </section>
         <div class="splitter" role="separator" tabindex="0" aria-label="Editor width" aria-orientation="vertical" aria-controls="code-panel assistant-panel" aria-valuenow="60" aria-valuemin="35" aria-valuemax="75" title="Resize panels with drag or arrow keys"></div>
@@ -169,7 +170,7 @@
                   <span class="buddy"><img width="102" height="102" src="/assets/mascot-small.png" alt=""></span>
                 </div>
                 <h3 id="ready-title">Ready when you are.</h3>
-                <p id="ready-hint">Paste code or open a Java file to begin.</p>
+                <p id="ready-hint">Paste code or open a Java or Python file to begin.</p>
               </div>
               <div id="analysis-answer" hidden>
                 <p class="chip chip-accent stale-label" id="analysis-stale" hidden></p>
@@ -234,7 +235,7 @@
             <button type="button" class="button example-control request-control" id="stop-analysis" aria-label="Stop analysis" hidden>Stop</button>
             <button type="button" class="button example-control request-control" id="retry-analysis" hidden>Retry analysis</button>
 
-            <p class="analysis-disclosure" id="gemini-disclosure">Analyze code and Explain selection send the full snippet to Google Gemini. Bug and fix requests include current compiler output. Google may use free-tier submissions to improve its products. <a href="https://ai.google.dev/gemini-api/terms">Data terms</a></p>
+            <p class="analysis-disclosure" id="gemini-disclosure">Analyze code and Explain selection send the full snippet to Google Gemini. Bug and fix requests include any current compiler output or traceback. Google may use free-tier submissions to improve its products. <a href="https://ai.google.dev/gemini-api/terms">Data terms</a></p>
             </div>
           </div>
         </section>

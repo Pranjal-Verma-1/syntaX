@@ -40,7 +40,21 @@ function tokenClass(token, following) {
   return "";
 }
 
-function highlightedLines(source) {
+const pythonKeywords = new Set("and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case".split(" "));
+const pythonTokens = /#[^\n]*|(?:br|rb|fr|rf|[brfu])?(?:"""(?:\\[\s\S]|(?!""")[^\\])*(?:"""|$)|'''(?:\\[\s\S]|(?!''')[^\\])*(?:'''|$)|"(?:\\[^\n]|[^"\\\n])*"?|'(?:\\[^\n]|[^'\\\n])*'?)|\b(?:0[xob][\da-f_]+|\d[\d_]*(?:\.[\d_]*)?(?:e[+-]?[\d_]+)?j?)\b|[_\p{ID_Start}][_\p{ID_Continue}]*/giu;
+
+function pythonTokenClass(token, following) {
+  if (token.startsWith("#")) return "syntax-comment";
+  if (/^(?:br|rb|fr|rf|[brfu])?["']/i.test(token)) return "syntax-string";
+  if (/^\d|^(?:True|False|None)$/.test(token)) return "syntax-number";
+  if (pythonKeywords.has(token)) return "syntax-keyword";
+  if (/^[ \t]*\(/.test(following)) return "syntax-function";
+  return "";
+}
+
+function highlightedLines(source, language) {
+  const python = language === "python";
+  const classify = python ? pythonTokenClass : tokenClass;
   const result = document.createDocumentFragment();
   let line;
 
@@ -69,16 +83,16 @@ function highlightedLines(source) {
 
   startLine();
   let end = 0;
-  for (const { 0: token, index } of source.matchAll(tokens)) {
+  for (const { 0: token, index } of source.matchAll(python ? pythonTokens : tokens)) {
     append(source.slice(end, index));
     end = index + token.length;
-    append(token, tokenClass(token, source.slice(end)));
+    append(token, classify(token, source.slice(end)));
   }
   append(source.slice(end));
   return result;
 }
 
-export function enhanceCodeEditor(editor) {
+export function enhanceCodeEditor(editor, getLanguage) {
   const surface = editor.closest(".workspace-source");
   const preview = surface.querySelector(".workspace-source-preview");
   const lines = preview.querySelector(".workspace-source-lines");
@@ -111,7 +125,7 @@ export function enhanceCodeEditor(editor) {
     editor.addEventListener(event, syncCursor);
   }
   function render() {
-    lines.replaceChildren(highlightedLines(editor.value));
+    lines.replaceChildren(highlightedLines(editor.value, getLanguage()));
     syncCursor();
     syncViewport();
   }
@@ -132,6 +146,7 @@ export function enhanceCodeEditor(editor) {
   } else {
     window.addEventListener("resize", syncViewport);
   }
+  return render;
 }
 
 function characterPoint(lines, source, offset) {

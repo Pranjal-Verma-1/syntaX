@@ -1,3 +1,4 @@
+import { codeLanguages, earlyReturnExample, languageForFilename } from "./code-languages.js";
 import { setupWorkspaceLayout, showPanelFor } from "./workspace-layout.js";
 import { enableCodeSearch } from "./workspace-code-search.js";
 import { changedLineGroups, renderWorkspaceChanges } from "./workspace-changes.js";
@@ -35,13 +36,14 @@ const changeExplanationSummary = document.querySelector("#change-explanation-sum
 const changeExplanationBody = document.querySelector("#change-explanation-body");
 const draftPrompt = document.querySelector("#draft-prompt");
 const draftQuestion = document.querySelector("#draft-question");
-const javaFileInput = document.querySelector("#java-file-input");
+const sourceFileInput = document.querySelector("#java-file-input");
 const downloadButton = document.querySelector("#download-java-file");
 const downloadName = document.querySelector("#download-name");
 const downloadNameField = document.querySelector("#download-name-field");
 const fileFeedback = document.querySelector("#editor-file-feedback");
 const loadExample = document.querySelector("#load-example");
 const examplePicker = document.querySelector("#java-example-picker");
+const codeLanguage = document.querySelector("#code-language");
 const answerLanguage = document.querySelector("#answer-language");
 const compilerErrorToggle = document.querySelector("#compiler-error-toggle");
 const compilerErrorPanel = document.querySelector("#compiler-error-panel");
@@ -90,7 +92,7 @@ let editorRange;
 let sourceFile;
 let pendingEdit;
 let bundledCompilerError;
-let compilerErrorSource;
+let compilerErrorSnapshot;
 let appliedSource = null;
 let applyError = "";
 
@@ -168,7 +170,8 @@ function exampleFile(example) {
   return { name: example.filename, origin: "example", lineEnding: "\n" };
 }
 const params = new URLSearchParams(window.location.search);
-const requestedExample = javaExamples.get(params.get("example"));
+const examples = new Map(javaExamples).set(earlyReturnExample.id, earlyReturnExample);
+const requestedExample = examples.get(params.get("example"));
 const linkedLanguage = params.get("language");
 answerLanguage.value = readAnswerLanguage() ?? "en";
 if (requestedExample && isAnswerLanguage(linkedLanguage)) {
@@ -194,7 +197,8 @@ let fileChoice = 0;
 let savedDraft = readWorkspaceDraft(editor.maxLength);
 let draftAttached = Boolean(pastedHandoff);
 let draftReplacementDeclined = false;
-enhanceCodeEditor(editor);
+const renderHighlighting = enhanceCodeEditor(editor, () => codeLanguage.value);
+syncLanguageControls();
 setupWorkspaceLayout();
 syncDraftPrompt();
 syncCompilerError();
@@ -209,12 +213,13 @@ function diagnosticFor(action) {
 }
 
 function compilerErrorIsStale() {
-  return compilerErrorSource !== undefined && editor.value !== compilerErrorSource;
+  return compilerErrorSnapshot && (editor.value !== compilerErrorSnapshot.code || codeLanguage.value !== compilerErrorSnapshot.language);
 }
 
 function syncCompilerErrorFreshness() {
+  const kind = codeLanguage.value === "python" ? "Traceback" : "Compiler output";
   const message = compilerErrorIsStale()
-    ? "Compiler output may be out of date. The next analysis will use only the current code."
+    ? kind + " may be out of date. The next analysis will use only the current code."
     : "";
   if (compilerErrorFreshness.textContent !== message) compilerErrorFreshness.textContent = message;
 }
@@ -254,7 +259,7 @@ function syncCompilerErrorLines() {
 }
 
 function currentCompilerLineTargets() {
-  return compilerLineTargets(editor.value, sourceFile?.name ?? draftFilename(), compilerError.value);
+  return compilerLineTargets(editor.value, sourceFile?.name ?? draftFilename(), compilerError.value, codeLanguage.value);
 }
 
 function validateCompilerError() {
@@ -266,7 +271,7 @@ function validateCompilerError() {
   const valid = compilerError.value.length <= Number(compilerError.dataset.limit);
   if (valid) compilerError.removeAttribute("aria-invalid");
   else compilerError.setAttribute("aria-invalid", "true");
-  compilerErrorValidation.textContent = valid ? "" : "Enter a compiler error of up to 4,000 characters.";
+  compilerErrorValidation.textContent = valid ? "" : "Use up to 4,000 characters for the diagnostic.";
   return valid;
 }
 
@@ -275,10 +280,38 @@ function diagnosticChanged(analysis) {
 }
 
 function analysisInputChanged(analysis) {
-  return analysis.code !== editor.value || diagnosticChanged(analysis);
+  return analysis.codeLanguage !== codeLanguage.value || analysis.code !== editor.value || diagnosticChanged(analysis);
 }
 
+function syncLanguageControls() {
+  const { extension, label } = codeLanguages[codeLanguage.value];
+  document.querySelector(".untitled").textContent = "Untitled" + extension;
+  editor.placeholder = "Paste or type your " + label + " code…";
+  const suffix = sourceFile ? sourceFile.name.slice(sourceFile.name.lastIndexOf(".")) : extension;
+  downloadButton.title = "Download " + suffix;
+  downloadButton.setAttribute("aria-label", downloadButton.title);
+  const python = codeLanguage.value === "python";
+  compilerErrorToggle.textContent = python ? "Add traceback" : "Add compiler error";
+  document.querySelector('label[for="compiler-error"]').textContent = python ? "Python traceback (optional)" : "Compiler error (optional)";
+}
+
+codeLanguage.addEventListener("change", () => {
+  const { defaultName, extension } = codeLanguages[codeLanguage.value];
+  if (!sourceFile) {
+    downloadName.value = Object.values(codeLanguages).some(language => language.defaultName === downloadName.value)
+      ? defaultName : downloadName.value.replace(/\.(?:py|java)$/i, "") + extension;
+  }
+  clearExplanationReturn();
+  syncLanguageControls();
+  renderHighlighting();
+  syncCompilerError();
+  syncChanges();
+  markAnswer();
+  if (editor.value.trim()) saveEditorDraft({ metadataChanged: true });
+});
+
 function showSourceFile(file) {
+  codeLanguage.value = file.codeLanguage ?? languageForFilename(file.name);
   const { origin, lineEnding } = file;
   const name = origin === "paste" ? "" : file.name;
   sourceFile = name ? { name, origin, lineEnding } : undefined;
@@ -292,7 +325,7 @@ function showSourceFile(file) {
 function setBundledCompilerError(diagnostic, code) {
   bundledCompilerError = diagnostic;
   compilerError.value = diagnostic ?? "";
-  compilerErrorSource = compilerError.value.trim() ? code : undefined;
+  compilerErrorSnapshot = compilerError.value.trim() ? { code, language: codeLanguage.value } : undefined;
   validateCompilerError();
   compilerErrorToggle.setAttribute("aria-expanded", String(diagnostic !== undefined));
 }
@@ -304,15 +337,16 @@ function loadEditorSource(code, file, { restoring = false, action, diagnostic } 
       !window.confirm(`Replace your edited code with ${file.name}?`)) return false;
 
   clearExplanationReturn();
-  if (diagnostic !== undefined || changed || file.name !== sourceFile?.name || file.origin !== sourceFile?.origin ||
-      file.lineEnding !== sourceFile?.lineEnding) {
-    setBundledCompilerError(diagnostic, code);
-  }
+  const resetDiagnostic = diagnostic !== undefined || changed || file.name !== sourceFile?.name ||
+    file.origin !== sourceFile?.origin || file.lineEnding !== sourceFile?.lineEnding ||
+    codeLanguage.value !== (file.codeLanguage ?? languageForFilename(file.name));
   draftAttached = restoring;
   draftReplacementDeclined = false;
   loadedSource = code;
   documentBaseline = restoring ? file.baseline ?? { code, kind: "restore" } : { code, kind: "open" };
   showSourceFile(file);
+  if (resetDiagnostic) setBundledCompilerError(diagnostic, code);
+  syncLanguageControls();
   if (action) form.elements.action.value = action;
   fileFeedback.textContent = "";
   if (changed) {
@@ -322,6 +356,7 @@ function loadEditorSource(code, file, { restoring = false, action, diagnostic } 
     editor.scrollLeft = 0;
     editor.dispatchEvent(new Event("input"));
   } else {
+    renderHighlighting();
     if (restoring) saveEditorDraft();
     syncChanges();
   }
@@ -339,13 +374,13 @@ function syncDraftPrompt() {
   draftQuestion.textContent = savedDraft ? `Restore ${savedDraft.name}?` : "";
 }
 
-function saveEditorDraft({ forReload = false } = {}) {
+function saveEditorDraft({ forReload = false, metadataChanged = false } = {}) {
   const code = editor.value;
-  if (!draftAttached && code === loadedSource && !(forReload && sourceFile?.origin === "import")) return true;
+  if (!metadataChanged && !draftAttached && code === loadedSource && !(forReload && sourceFile?.origin === "import")) return true;
 
   const file = sourceFile ?? { name: draftFilename(), origin: "paste", lineEnding: "\n" };
   const next = code.trim() ? {
-    code, name: file.name, origin: file.origin, lineEnding: file.lineEnding, baseline: documentBaseline,
+    code, codeLanguage: codeLanguage.value, name: file.name, origin: file.origin, lineEnding: file.lineEnding, baseline: documentBaseline,
   } : null;
   if (!draftAttached && savedDraft && !sameDraft(next, savedDraft)) {
     if (draftReplacementDeclined) return false;
@@ -364,7 +399,7 @@ function saveEditorDraft({ forReload = false } = {}) {
 }
 
 function sameDraft(a, b) {
-  return a?.code === b?.code && a?.name === b?.name &&
+  return a?.code === b?.code && a?.codeLanguage === b?.codeLanguage && a?.name === b?.name &&
     a?.origin === b?.origin && a?.lineEnding === b?.lineEnding &&
     a?.baseline?.code === b?.baseline?.code && a?.baseline?.kind === b?.baseline?.kind;
 }
@@ -389,7 +424,7 @@ function updateReadyMessage() {
   const hasCode = Boolean(editor.value.trim());
   const name = sourceFile?.name || "Your snippet";
   const title = hasCode ? name + " is ready" : "Ready when you are.";
-  let hint = "Paste code or open a Java file to begin.";
+  let hint = "Paste code or open a Java or Python file to begin.";
   if (selectedRange) {
     const { code, start, end } = selectedRange;
     const count = code.slice(start, end).replace(/\n$/, "").split("\n").length;
@@ -488,7 +523,7 @@ function focusNextChange(index) {
 }
 
 function isCurrentChange(change) {
-  return change.baseline === documentBaseline && change.source === editor.value;
+  return change.codeLanguage === codeLanguage.value && change.baseline === documentBaseline && change.source === editor.value;
 }
 
 function setChangeExplanationStatus(message) {
@@ -532,7 +567,7 @@ function changeLineLabel({ startLine, endLine }) {
 }
 
 function explainWorkspaceChange(baseline, source, { explanation, selection }, index, button) {
-  const request = { baseline, source };
+  const request = { baseline, source, codeLanguage: codeLanguage.value };
   if (!isCurrentChange(request)) {
     syncChanges();
     changesFeedback.textContent = "Code or baseline changed. Review the refreshed diff.";
@@ -540,7 +575,7 @@ function explainWorkspaceChange(baseline, source, { explanation, selection }, in
     return;
   }
   const filename = sourceFile?.name ?? draftFilename();
-  const submission = { action: "explain-change", language: answerLanguage.value, change: explanation };
+  const submission = { action: "explain-change", codeLanguage: codeLanguage.value, language: answerLanguage.value, change: explanation };
   const { before, after } = explanation;
   const lines = after.endLine < after.startLine ? "original " + changeLineLabel(before) : changeLineLabel(after);
   startChangeExplanation({ ...request, filename, submission, index, selection, lines }, button);
@@ -572,7 +607,7 @@ async function startChangeExplanation(snapshot, button) {
     }
 
     clearExplanationReturn();
-    displayedChangeExplanation = { baseline, source, index, selection, location: filename + " · " + lines };
+    displayedChangeExplanation = { baseline, source, codeLanguage: submission.codeLanguage, index, selection, location: filename + " · " + lines };
     changeExplanationSummary.textContent = typeof result.summary === "string" ? result.summary : "";
     changeExplanationSummary.hidden = !changeExplanationSummary.textContent;
     diffFollowUp.reset({
@@ -722,8 +757,9 @@ function syncDownload() {
 }
 
 function draftFilename() {
-  const name = downloadName.value.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_") || "Main.java";
-  return /\.java$/i.test(name) ? name : `${name}.java`;
+  const { defaultName, extension } = codeLanguages[codeLanguage.value];
+  const name = downloadName.value.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_") || defaultName;
+  return name.toLowerCase().endsWith(extension) ? name : name + extension;
 }
 
 downloadButton.addEventListener("click", () => {
@@ -732,7 +768,7 @@ downloadButton.addEventListener("click", () => {
   preserveSelection();
 
   const exported = sourceFile?.lineEnding === "\r\n" ? code.replaceAll("\n", "\r\n") : code;
-  const url = URL.createObjectURL(new Blob([exported], { type: "text/x-java-source;charset=utf-8" }));
+  const url = URL.createObjectURL(new Blob([exported], { type: "text/plain;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;
   link.download = sourceFile?.name ?? draftFilename();
@@ -818,7 +854,7 @@ function updateSelectionLabel(changedCode) {
 function jumpToExplainedSelection(origin, revealOrigin) {
   const analysis = lastAnalysis;
   const baseline = selectionAnalysisBaseline;
-  const isCurrent = () => analysis === lastAnalysis && analysis.code === editor.value && baseline === documentBaseline;
+  const isCurrent = () => analysis === lastAnalysis && !analysisInputChanged(analysis) && baseline === documentBaseline;
   if (!analysis?.selection || !isCurrent()) {
     markAnswer();
     return;
@@ -835,13 +871,14 @@ function markAnswer() {
     Boolean(lastAnalysis.selection && selectionAnalysisBaseline !== documentBaseline);
   const changedAction = lastAnalysis.action !== form.elements.action.value;
   const changedDiagnostic = diagnosticChanged(lastAnalysis);
-  stale.hidden = !changedCode && !changedAction && !changedDiagnostic;
-  stale.textContent = changedCode ? "Answer for an earlier snippet"
+  const changedLanguage = lastAnalysis.codeLanguage !== codeLanguage.value;
+  stale.hidden = !changedLanguage && !changedCode && !changedAction && !changedDiagnostic;
+  stale.textContent = changedLanguage ? "Answer for the previous code language" : changedCode ? "Answer for an earlier snippet"
     : changedAction ? "Answer for the previous action" : "Answer for an earlier compiler error";
   findingLocation.hidden = !findingRange || !stale.hidden || selectionAnalysisBaseline !== documentBaseline;
   answer.toggleAttribute("data-applied", appliedSource !== null && editor.value === appliedSource);
-  updateApplyPreview(changedCode, changedAction, changedDiagnostic);
-  updateSelectionLabel(changedCode);
+  updateApplyPreview(changedCode, changedAction || changedLanguage, changedDiagnostic);
+  updateSelectionLabel(changedCode || changedLanguage);
   syncFollowUp();
 }
 
@@ -968,7 +1005,7 @@ compilerErrorToggle.addEventListener("click", () => {
   if (!compilerErrorPanel.hidden) compilerError.focus();
 });
 compilerError.addEventListener("input", () => {
-  compilerErrorSource = compilerError.value.trim() ? editor.value : undefined;
+  compilerErrorSnapshot = compilerError.value.trim() ? { code: editor.value, language: codeLanguage.value } : undefined;
   validateCompilerError();
   syncCompilerErrorFreshness();
   syncCompilerErrorLines();
@@ -990,6 +1027,7 @@ for (const [button, example] of [
   ["#load-array-example", buggyLoop],
   ["#load-marks-example", originalMarks],
   ["#load-symbol-example", missingSymbolExample],
+  ["#load-python-example", earlyReturnExample],
 ]) {
   document.querySelector(button).addEventListener("click", () => {
     closeExamplePicker();
@@ -1004,17 +1042,17 @@ for (const [button, example] of [
 
 document.querySelector("#open-java-file").addEventListener("click", () => {
   fileChoice++;
-  javaFileInput.value = "";
-  javaFileInput.click();
+  sourceFileInput.value = "";
+  sourceFileInput.click();
 });
-javaFileInput.addEventListener("change", async () => {
-  const file = javaFileInput.files[0];
+sourceFileInput.addEventListener("change", async () => {
+  const file = sourceFileInput.files[0];
   if (!file) return;
   const choice = ++fileChoice;
   const limit = editor.maxLength;
   const tooLong = `This file exceeds the workspace limit of ${limit.toLocaleString("en-US")} characters.`;
-  if (!/\.java$/i.test(file.name)) {
-    fileFeedback.textContent = "Choose a .java file.";
+  if (!/\.(?:java|py)$/i.test(file.name)) {
+    fileFeedback.textContent = "Choose a .java or .py file.";
     return;
   }
   // A UTF-8 character takes at most four bytes. Allow space for an optional BOM.
@@ -1026,12 +1064,12 @@ javaFileInput.addEventListener("change", async () => {
   let code;
   let lineEnding;
   try {
-    const source = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+    const source = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer());
     lineEnding = source.match(/\r\n|[\r\n]/)?.[0] === "\r\n" ? "\r\n" : "\n";
     code = source.replace(/\r\n?/g, "\n");
     if (code.includes("\0")) throw new Error("Expected plain source text");
   } catch {
-    if (choice === fileChoice) fileFeedback.textContent = "Couldn’t read this file. Choose a UTF-8 .java file.";
+    if (choice === fileChoice) fileFeedback.textContent = "Couldn’t read this file. Choose a UTF-8 .java or .py file.";
     return;
   }
   if (choice !== fileChoice) return;
@@ -1257,7 +1295,7 @@ function syncAnalysisRetry() {
 }
 
 function isCurrentAnalysisRetry({ baseline, submission }) {
-  return baseline === documentBaseline && submission.code === editor.value &&
+  return submission.codeLanguage === codeLanguage.value && baseline === documentBaseline && submission.code === editor.value &&
     submission.diagnostic === diagnosticFor(submission.action);
 }
 
@@ -1288,12 +1326,12 @@ function runAnalysis(input) {
     return;
   }
   const diagnostic = diagnosticFor(input.action);
-  const submission = { ...input, language: answerLanguage.value, ...(diagnostic ? { diagnostic } : {}) };
+  const submission = { ...input, codeLanguage: codeLanguage.value, language: answerLanguage.value, ...(diagnostic ? { diagnostic } : {}) };
   if (!submission.code.trim()) {
     editor.setAttribute("aria-invalid", "true");
-    fileFeedback.textContent = "Enter code or load a Java example first.";
+    fileFeedback.textContent = "Enter code or load an example first.";
     editor.setAttribute("aria-errormessage", "editor-file-feedback");
-    setStatus("Enter code or load the Java example first.", true);
+    setStatus("Enter code or load an example first.", true);
     showPanelFor(editor);
     editor.focus();
     return;

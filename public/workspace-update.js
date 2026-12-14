@@ -133,7 +133,7 @@ export function setupWorkspaceUpdate({ isBusy, hasPageOnlyContent, saveDraft, lo
       "Reloading clears compiler diagnostics, answers, and follow-up questions in this tab. Continue?"
     )) return;
     if (!saveDraft()) {
-      message = "Your draft couldn’t be saved. Use Download .java to keep a copy of your code.";
+      message = "Your draft couldn’t be saved. Use Download to keep a copy of your code.";
       sync();
       offerDownload();
       return;

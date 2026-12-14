@@ -1,6 +1,7 @@
 import { javaIdentifierAt } from "./workspace-code-editor.js";
 
 const javacHeader = /^[ \t]*([^\r\n]+?\.java):([0-9]+):[ \t]*(?:error|warning|note):/i;
+const tracebackFrame = /^\s*File "([^"\r\n]+\.py)", line ([1-9]\d*)(?:, in [^\r\n]+)?\s*$/i;
 const caretLine = /^[ \t]*\^[ \t]*$/;
 const tabWidth = 8;
 
@@ -27,7 +28,7 @@ function caretTarget(source, line, excerpt, caret) {
   return null;
 }
 
-export function compilerLineTargets(source, filename, diagnostic) {
+export function compilerLineTargets(source, filename, diagnostic, codeLanguage = "java") {
   let offset = 0;
   const sourceLines = source.split("\n").map((text) => {
     const line = { text, start: offset, end: offset + text.length };
@@ -38,7 +39,7 @@ export function compilerLineTargets(source, filename, diagnostic) {
   const targets = new Map();
 
   for (const [index, header] of diagnosticLines.entries()) {
-    const match = javacHeader.exec(header);
+    const match = (codeLanguage === "python" ? tracebackFrame : javacHeader).exec(header);
     if (!match) continue;
     const [, path, digits] = match;
     const number = Number(digits);
@@ -46,7 +47,7 @@ export function compilerLineTargets(source, filename, diagnostic) {
     if (path.split(/[\\/]/).at(-1) !== filename || !line) continue;
 
     // javac prints the excerpt and caret immediately below this header.
-    const token = caretTarget(source, line, diagnosticLines[index + 1], diagnosticLines[index + 2]);
+    const token = codeLanguage === "java" && caretTarget(source, line, diagnosticLines[index + 1], diagnosticLines[index + 2]);
     const previous = targets.get(number);
     const agrees = !previous || (previous.start === token?.start && previous.end === token?.end && previous.identifier);
     targets.set(number, token && agrees ? token : { start: line.start, end: line.end });

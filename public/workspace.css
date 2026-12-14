@@ -390,3 +390,10 @@
 @media (max-width: 370px) {
   .studio-nav .wordmark, .studio-nav .nav-slash { display: none; }
 }
+
+
+.studio-status .code-language { display: inline-flex; align-items: center; gap: 5px; margin-right: auto; }
+.code-language select {
+  font: inherit; color: var(--ws-text); background: var(--ws-surface); border: 1px solid var(--ws-border);
+  border-radius: 6px; padding: 3px 5px; min-height: 28px; cursor: pointer;
+}
