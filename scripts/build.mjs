@@ -50,7 +50,7 @@ assets["/workspace"] = assets["/workspace.html"];
 assets["/workspace/"] = assets["/workspace.html"];
 
 const workspaceAssets = [
-  "/workspace", "/styles.css", "/workspace.css", "/assets/mascot-small.png", "/assets/app-icon.svg", "/assets/manrope-latin.woff2",
+  "/workspace", "/styles.css", "/workspace.css", "/workspace-theme.js", "/assets/mascot-small.png", "/assets/app-icon.svg", "/assets/manrope-latin.woff2",
 ];
 const workspaceModules = new Set();
 function collectWorkspaceModule(path) {

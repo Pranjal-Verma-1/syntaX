@@ -7,6 +7,7 @@
   <meta name="description" content="Paste code into the syntaX workspace to get an explanation, find a bug, or see a suggested fix.">
   <title>Workspace · syntaX</title>
   <link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+  <script src="/workspace-theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/workspace.css">
   <script src="/workspace.js" type="module"></script>
@@ -31,7 +32,9 @@
   <header class="studio-nav">
     <a class="brand" href="/" aria-label="syntaX home"><img src="/assets/app-icon.svg" width="32" height="32" alt=""><span class="wordmark">synta<span>X</span></span></a>
     <span class="nav-slash" aria-hidden="true">/</span><h1>Workspace</h1>
-    <nav aria-label="Main navigation"><span class="workspace-cache-status" id="workspace-cache-status" role="status"></span><a class="home-link" href="/">Home</a><a class="demo-link" href="/#features"><svg class="ui-icon" aria-hidden="true"><use href="#ic-play"/></svg> View demo</a></nav>
+    <nav aria-label="Main navigation"><span class="workspace-cache-status" id="workspace-cache-status" role="status"></span><label class="studio-theme"><span>Theme</span><select id="workspace-theme">
+        <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+      </select></label><a class="home-link" href="/">Home</a><a class="demo-link" aria-label="View demo" href="/#features"><svg class="ui-icon" aria-hidden="true"><use href="#ic-play"/></svg><span>View demo</span></a></nav>
   </header>
   <main id="main" class="workspace-shell">
     <div class="studio-tabs" role="tablist" aria-label="Workspace panels">
