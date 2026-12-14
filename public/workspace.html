@@ -47,6 +47,7 @@
       <div class="editor-body">
         <section class="editor-code workspace-code" id="code-panel" aria-labelledby="editor-heading">
           <div class="pane-heading editor-heading"><h2 id="editor-heading"><span class="heading-icon"><svg class="ui-icon" aria-hidden="true"><use href="#ic-code"/></svg></span>Code editor</h2>
+            <button type="button" class="tool" id="save-project">Save project</button>
             <button type="button" class="tool examples-tool" id="load-example" aria-label="Load code example" aria-haspopup="dialog" aria-controls="java-example-picker"><svg class="ui-icon" aria-hidden="true"><use href="#ic-book"/></svg> Examples <svg class="ui-icon" aria-hidden="true"><use href="#ic-chevron"/></svg></button>
           </div>
           <div class="editor-tabbar">
@@ -265,6 +266,16 @@
         </section>
       </div>
     </form>
+    <dialog id="project-dialog" class="account-dialog" aria-labelledby="project-title">
+      <form id="project-form">
+        <h2 id="project-title">Save project</h2>
+        <label for="project-name">Project name</label>
+        <input id="project-name" maxlength="100" required autocomplete="off">
+        <p id="project-status" role="status"></p>
+        <button type="submit" class="account-action">Save</button>
+        <button type="button" class="tool" id="project-close">Close</button>
+      </form>
+    </dialog>
   </main>
 </body>
 </html>

@@ -433,3 +433,7 @@
 @media (max-width: 799px) {
   #open-recent-analyses { min-height: 44px; }
 }
+
+#project-form { display: grid; gap: 10px; text-align: left; }
+#project-form input { min-width: 0; padding: 10px; color: var(--ws-text); background: var(--ws-field); border: 1px solid var(--ws-border); border-radius: 8px; font: inherit; }
+#project-status:empty { display: none; }

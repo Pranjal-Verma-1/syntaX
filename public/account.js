@@ -54,10 +54,11 @@ profile.addEventListener("error", () => {
   if (profile.getAttribute("src") !== "/assets/app-icon.svg") profile.src = "/assets/app-icon.svg";
 });
 
-trigger.addEventListener("click", () => {
+export function openAccountDialog() {
   dialog.showModal();
   title.focus();
-});
+}
+trigger.addEventListener("click", openAccountDialog);
 dialog.querySelector(".account-close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => trigger.focus({ preventScroll: true }));
 
@@ -118,4 +119,9 @@ async function initializeAccount() {
   }
 }
 
-initializeAccount();
+const initialization = initializeAccount();
+
+export async function workspaceAuth() {
+  await initialization;
+  return auth;
+}

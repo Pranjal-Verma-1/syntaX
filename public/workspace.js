@@ -1,3 +1,4 @@
+import { setupProjectSave } from "./project-save.js";
 import { codeLanguages, earlyReturnExample, languageForFilename } from "./code-languages.js";
 import { setupWorkspaceLayout, showPanelFor } from "./workspace-layout.js";
 import { enableCodeSearch } from "./workspace-code-search.js";
@@ -1570,3 +1571,10 @@ workspaceUpdate = setupWorkspaceUpdate({
     }
   },
 });
+
+
+setupProjectSave(() => ({
+  filename: sourceFile?.name ?? draftFilename(),
+  source: editor.value,
+  language: codeLanguage.value,
+}));
