@@ -615,6 +615,7 @@ async function startChangeExplanation(snapshot, button) {
       answer: { summary: changeExplanationSummary.textContent, explanation: result.explanation, correction: "" },
       isCurrent: () => isCurrentChange(request),
     });
+    rememberAnalysis(filename, submission, result);
     renderAnalysisText(changeExplanationBody, result.explanation, false);
     changeExplanation.hidden = false;
     syncChangeExplanation();
@@ -980,6 +981,122 @@ function renderAnalysisText(container, text, canCopy, isCorrection = false) {
   }
 }
 
+const recentAnalysesKey = "syntax.workspace.recent-analyses.v1";
+const recentAnalysesLimit = 5;
+const recentAnalyses = readRecentAnalyses();
+
+function readRecentAnalyses() {
+  try {
+    const entries = JSON.parse(sessionStorage.getItem(recentAnalysesKey));
+    if (!Array.isArray(entries)) return [];
+    return entries.filter(entry =>
+      typeof entry?.label === "string" && entry.label.trim() &&
+      typeof entry.summary === "string" &&
+      typeof entry.explanation === "string" && entry.explanation.trim() &&
+      typeof entry.correction === "string" &&
+      (entry.suggestion === null || typeof entry.suggestion === "string")
+    ).slice(0, recentAnalysesLimit).map(({ label, summary, explanation, correction, suggestion }) =>
+      ({ label, summary, explanation, correction, suggestion })
+    );
+  } catch {
+    return [];
+  }
+}
+const historyTrigger = document.querySelector("#open-recent-analyses");
+const historyDialog = document.querySelector("#recent-analyses");
+const historyTitle = document.querySelector("#recent-analyses-title");
+const historyPicker = document.querySelector("#recent-analyses-picker");
+const historyList = document.querySelector("#recent-analyses-list");
+const historyEmpty = document.querySelector("#recent-analyses-empty");
+const clearHistory = document.querySelector("#clear-recent-analyses");
+const historyStatus = document.querySelector("#recent-analyses-status");
+const savedAnalysis = document.querySelector("#saved-analysis");
+const savedTitle = document.querySelector("#saved-analysis-title");
+const analysisModes = {
+  explain: "Explain",
+  "find-bug": "Find a bug",
+  "suggest-fix": "Suggest a fix",
+  "explain-change": "Explain this change",
+};
+
+function rememberAnalysis(filename, submission, { summary, explanation, correction, edit }) {
+  const mode = submission.selection ? "Explain selection" : analysisModes[submission.action];
+  const language = submission.language === "hinglish" ? "Hinglish" : "English";
+  recentAnalyses.unshift({
+    label: [filename, mode, language].join(" · "),
+    summary: typeof summary === "string" ? summary : "",
+    explanation,
+    correction: typeof correction === "string" ? correction : "",
+    suggestion: edit?.replacement ?? null,
+  });
+  if (recentAnalyses.length > recentAnalysesLimit) recentAnalyses.pop();
+  try {
+    sessionStorage.setItem(recentAnalysesKey, JSON.stringify(recentAnalyses));
+    historyStatus.textContent = "";
+  } catch {
+    historyStatus.textContent = "History is available until you refresh this page.";
+  }
+}
+
+function openSavedAnalysis(entry) {
+  savedTitle.textContent = entry.label;
+  const summary = document.querySelector("#saved-analysis-summary");
+  summary.textContent = typeof entry.summary === "string" ? entry.summary : "";
+  summary.hidden = !summary.textContent;
+  renderAnalysisText(document.querySelector("#saved-analysis-explanation"), entry.explanation, false);
+  const correction = document.querySelector("#saved-analysis-correction");
+  renderAnalysisText(correction, entry.correction ?? "", false, true);
+  if (entry.suggestion !== null && !correction.childElementCount) {
+    if (entry.suggestion) appendCode(correction, entry.suggestion, false);
+    else appendProse(correction, "Remove the indicated code.");
+  }
+  document.querySelector("#saved-analysis-fix").hidden = !correction.childElementCount;
+  historyPicker.hidden = true;
+  savedAnalysis.hidden = false;
+  savedTitle.focus();
+  historyDialog.scrollTop = 0;
+}
+
+function renderHistoryList() {
+  historyList.replaceChildren();
+  for (const entry of recentAnalyses) {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.className = "button example-control";
+    button.type = "button";
+    button.textContent = entry.label;
+    button.addEventListener("click", () => openSavedAnalysis(entry));
+    item.append(button);
+    historyList.append(item);
+  }
+  historyEmpty.hidden = recentAnalyses.length > 0;
+  clearHistory.hidden = !recentAnalyses.length;
+}
+
+clearHistory.addEventListener("click", () => {
+  if (!window.confirm("Clear recent analyses for this tab?")) return;
+  try {
+    sessionStorage.removeItem(recentAnalysesKey);
+    historyStatus.textContent = "Recent analyses cleared.";
+  } catch {
+    historyStatus.textContent = "This browser blocked access to saved history. The open list was cleared.";
+  }
+  recentAnalyses.length = 0;
+  renderHistoryList();
+  historyTitle.focus();
+});
+
+historyTrigger.addEventListener("click", () => {
+  renderHistoryList();
+  savedAnalysis.hidden = true;
+  historyPicker.hidden = false;
+  historyDialog.showModal();
+  historyTitle.focus();
+});
+
+document.querySelector("#close-recent-analyses").addEventListener("click", () => historyDialog.close());
+historyDialog.addEventListener("close", () => historyTrigger.focus({ preventScroll: true }));
+
 editor.addEventListener("input", () => {
   saveEditorDraft();
   syncChanges();
@@ -1337,7 +1454,7 @@ function runAnalysis(input) {
     return;
   }
 
-  startAnalysis({ baseline: documentBaseline, submission });
+  startAnalysis({ baseline: documentBaseline, submission, filename: sourceFile?.name ?? draftFilename() });
 }
 
 async function startAnalysis(snapshot) {
@@ -1382,6 +1499,7 @@ async function startAnalysis(snapshot) {
     answerSummary.hidden = !summary;
     const canCopy = submission.action === "suggest-fix";
     pendingEdit = canCopy && uniqueEditStart(result.edit, submission.code) >= 0 ? result.edit : null;
+    rememberAnalysis(request.filename, submission, { summary, explanation, correction: correctionText, edit: pendingEdit });
     presentFinding(submission, result);
     appliedSource = null;
     applyError = "";

@@ -133,6 +133,8 @@
         <div class="splitter" role="separator" tabindex="0" aria-label="Editor width" aria-orientation="vertical" aria-controls="code-panel assistant-panel" aria-valuenow="60" aria-valuemin="35" aria-valuemax="75" title="Resize panels with drag or arrow keys"></div>
         <section class="editor-note workspace-assistant" id="assistant-panel" aria-labelledby="assistant-label">
           <div class="pane-heading assistant-heading"><h2 id="assistant-label"><img src="/assets/mascot-small.png" width="30" height="30" alt="">AI assistant</h2>
+            <div class="assistant-header-actions">
+              <button class="button example-control" id="open-recent-analyses" type="button" aria-haspopup="dialog" aria-controls="recent-analyses">Recent analyses</button>
               <div class="answer-language">
                 <label for="answer-language" class="sr-text">Answer language</label>
                 <span class="answer-language-select">
@@ -143,7 +145,27 @@
                 </span>
                 <span id="answer-language-description" hidden>Hinglish is Hindi in Roman script. This choice applies to your next analysis. Follow-ups use the language of the original answer.</span>
               </div>
+            </div>
           </div>
+          <dialog id="recent-analyses" class="recent-analyses" aria-labelledby="recent-analyses-title">
+            <h2 id="recent-analyses-title" tabindex="-1">Recent analyses</h2>
+            <div id="recent-analyses-picker">
+              <p id="recent-analyses-empty">Successful analyses will appear here.</p>
+              <ol id="recent-analyses-list"></ol>
+              <button class="button example-control" id="clear-recent-analyses" type="button" hidden>Clear history</button>
+              <p id="recent-analyses-status" role="status"></p>
+            </div>
+            <section id="saved-analysis" class="analysis-result" aria-labelledby="saved-analysis-title" hidden>
+              <h3 id="saved-analysis-title" tabindex="-1"></h3>
+              <p id="saved-analysis-summary"></p>
+              <div class="analysis-explanation" id="saved-analysis-explanation"></div>
+              <div id="saved-analysis-fix" hidden>
+                <h4>Suggested edit</h4>
+                <div class="analysis-explanation" id="saved-analysis-correction"></div>
+              </div>
+            </section>
+            <button class="button example-control" id="close-recent-analyses" type="button">Back to current answer</button>
+          </dialog>
           <div class="note-content">
             <p class="workspace-connection-status" id="workspace-connection-status" role="status"></p>
 
