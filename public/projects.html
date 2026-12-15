@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101111">
+  <title>My Projects · syntaX</title>
+  <link rel="icon" href="/assets/app-icon.svg" type="image/svg+xml">
+  <script src="/workspace-theme.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/workspace.css">
+  <link rel="stylesheet" href="/account.css">
+  <link rel="stylesheet" href="/projects.css">
+  <script type="module" src="/projects.js"></script>
+</head>
+<body class="projects-page">
+  <a class="skip-link" href="#projects-main">Skip to projects</a>
+  <header class="studio-nav">
+    <a class="brand" href="/" aria-label="syntaX home"><img src="/assets/app-icon.svg" width="32" height="32" alt=""><span class="wordmark">synta<span>X</span></span></a>
+    <nav aria-label="Main navigation">
+      <label class="studio-theme"><span>Theme</span><select id="workspace-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <a href="/workspace">Workspace</a>
+      <button class="account-trigger" type="button" aria-haspopup="dialog" data-account-trigger><img alt="" width="26" height="26" hidden><span>Sign in</span></button>
+    </nav>
+  </header>
+  <main id="projects-main">
+    <div class="projects-heading"><h1>My Projects</h1><button class="project-primary" id="new-project" type="button"><span aria-hidden="true">+</span> New project</button></div>
+    <section class="projects-surface" aria-label="Saved projects">
+      <div id="project-filter" hidden>
+        <label class="search-projects"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span class="sr-text">Search projects</span><input type="search" placeholder="Search projects" id="project-search"></label>
+      </div>
+      <p role="status" id="projects-status">Loading projects…</p>
+      <div class="project-recovery"><button class="project-secondary" id="projects-sign-in" hidden>Sign in</button><button class="project-secondary" id="projects-retry" hidden>Try again</button></div>
+      <ul id="projects-list" aria-label="Projects, newest first"></ul>
+    </section>
+  </main>
+  <dialog class="account-dialog" aria-labelledby="replace-title" id="replace-draft">
+    <h2 id="replace-title">Replace your workspace draft?</h2>
+    <p id="replace-description"></p>
+    <div class="dialog-actions"><button type="button" class="project-secondary" id="keep-draft" autofocus>Cancel</button><button type="button" class="project-primary" id="replace-confirm">Replace draft</button></div>
+  </dialog>
+</body>
+</html>

@@ -1578,3 +1578,13 @@ setupProjectSave(() => ({
   source: editor.value,
   language: codeLanguage.value,
 }));
+
+// If tab storage failed or the visitor kept a different draft, give them a
+// chance to stay with their edits before navigating to the dashboard.
+document.querySelector(".account-projects").addEventListener("click", event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (!saveEditorDraft({ forReload: true }) &&
+      !window.confirm("These editor changes could not be saved to this tab. Leave the workspace?")) {
+    event.preventDefault();
+  }
+});

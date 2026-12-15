@@ -11,6 +11,7 @@ dialog.innerHTML = `
   <h2 id="account-title" tabindex="-1">Sign in to syntaX</h2>
   <p class="account-description">Sign in with Google or keep using the workspace as a guest.</p>
   <p class="account-email" hidden></p>
+  <a class="account-projects" href="/projects" hidden>My Projects</a>
   <button class="account-action" type="button" disabled>Continue with Google</button>
   <p class="account-status" role="status"></p>
 `;
@@ -43,6 +44,7 @@ function renderAccount() {
   description.hidden = Boolean(user);
   email.textContent = user?.email && user.email !== name ? user.email : "";
   email.hidden = !email.textContent;
+  dialog.querySelector(".account-projects").hidden = !user;
   action.textContent = user ? "Sign out" : "Continue with Google";
   action.disabled = !ready || busy;
 }
@@ -124,4 +126,11 @@ const initialization = initializeAccount();
 export async function workspaceAuth() {
   await initialization;
   return auth;
+}
+
+// Subscribe after Firebase restores the session, including later account switches.
+export async function observeWorkspaceAccount(callback) {
+  await initialization;
+  if (!auth || !sdk) return callback(null, null);
+  sdk.onAuthStateChanged(auth, owner => callback(auth, owner));
 }

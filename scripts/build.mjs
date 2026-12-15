@@ -42,6 +42,7 @@ assets["/index.html"].text = assets["/index.html"].text
   .replace("<!--MARKS_FIXED_SOURCE-->", highlightedFixedMarks);
 assets["/"] = assets["/index.html"];
 assets["/visual-kit"] = assets["/visual-kit.html"];
+assets["/projects"] = assets["/projects/"] = assets["/projects.html"];
 assets["/workspace.html"].text = assets["/workspace.html"].text
   .replace("__WORKSPACE_CODE_LIMIT__", String(workspaceCodeLimit))
   .replace("__COMPILER_ERROR_LIMIT__", String(compilerErrorLimit));
