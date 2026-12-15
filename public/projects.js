@@ -1,5 +1,6 @@
 import { observeWorkspaceAccount, openAccountDialog } from "./account.js";
 import { listProjects, readProject } from "./project-reads.js";
+import { writeProject, deleteProject } from "./project-writes.js";
 import { codeLanguages } from "./code-languages.js";
 import { readWorkspaceDraft, saveWorkspaceHandoff, writeWorkspaceDraft } from "./workspace-draft.js";
 
@@ -14,6 +15,69 @@ const dialog = element("replace-draft");
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 let auth, owner, request, opening, pending;
 let projects = [];
+const manageDialog = element("manage-project");
+const manageName = element("manage-name");
+let managing;
+
+function showManagement(action, project) {
+  if (manageDialog.open || owner?.uid !== auth?.currentUser?.uid) return;
+  managing = { action, project, owner, id: crypto.randomUUID(), controller: new AbortController() };
+  element("manage-title").textContent = action + " project";
+  element("manage-question").textContent = action === "Delete"
+    ? "Permanently delete “" + project.name + "”? This cannot be undone."
+    : action === "Rename" ? "Choose a name for “" + project.name + "”." : "Save a separate copy of “" + project.name + "”.";
+  element("manage-label").hidden = action === "Delete";
+  manageName.required = action !== "Delete";
+  manageName.value = action === "Duplicate" ? project.name.slice(0, 93) + " (copy)" : project.name;
+  element("manage-status").textContent = "";
+  element("manage-submit").textContent = action;
+  element("manage-submit").disabled = false;
+  element("manage-cancel").disabled = false;
+  manageDialog.showModal();
+  if (action === "Delete") element("manage-cancel").focus();
+  else { manageName.focus(); manageName.select(); }
+}
+
+element("manage-cancel").addEventListener("click", () => manageDialog.close());
+manageDialog.addEventListener("cancel", event => { if (managing?.busy) event.preventDefault(); });
+element("manage-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const job = managing;
+  if (!job || job.busy || job.owner.uid !== auth?.currentUser?.uid) return;
+  const name = manageName.value.trim();
+  if (job.action !== "Delete" && !name) {
+    element("manage-status").textContent = "Enter a project name.";
+    return;
+  }
+  const { action, project, controller } = job;
+  job.busy = true;
+  element("manage-submit").disabled = element("manage-cancel").disabled = true;
+  element("manage-status").textContent = "Saving changes…";
+  try {
+    if (action === "Delete") await deleteProject(auth, job.owner, project);
+    else if (action === "Rename") await writeProject(auth, job.owner, project.id, { name }, project);
+    else {
+      const file = await readProject(auth, job.owner, project.id, controller.signal);
+      if (!isCurrent(controller)) return;
+      if (project.updateTime !== file.project.updateTime) throw new Error("This project changed. Refresh the list before duplicating it.");
+      await writeProject(auth, job.owner, job.id, { name, ...file.project.saved });
+    }
+    if (managing !== job || !isCurrent(controller)) return;
+    manageDialog.close();
+    await refresh(true);
+    if (!search.hidden && !filter.hidden) search.focus();
+  } catch (cause) {
+    if (managing !== job || !isCurrent(controller)) return;
+    element("manage-status").textContent = cause.message;
+    retry.hidden = false;
+  } finally {
+    if (managing === job) {
+      job.busy = false;
+      element("manage-submit").disabled = element("manage-cancel").disabled = false;
+    }
+  }
+});
+
 
 function node(tag, text, className) {
   const el = document.createElement(tag);
@@ -39,7 +103,27 @@ function renderList() {
     const open = node("button", "Open project", "project-secondary");
     open.setAttribute("aria-label", "Open project: " + project.name);
     open.addEventListener("click", () => openProject(project.id));
-    row.append(icon, details, saved, open);
+    const actions = node("div", "", "project-row-actions");
+    const menu = node("details", "", "project-menu");
+    const toggle = node("summary", "•••");
+    toggle.setAttribute("aria-label", "Actions for " + project.name);
+    const choices = node("div", "", "project-menu-items");
+    for (const action of ["Rename", "Duplicate", "Delete"]) {
+      const choice = node("button", action);
+      choice.addEventListener("click", () => {
+        menu.open = false;
+        toggle.focus();
+        showManagement(action, project);
+      });
+      choices.append(choice);
+    }
+    menu.addEventListener("keydown", event => {
+      if (event.key === "Escape") { menu.open = false; toggle.focus(); }
+    });
+    menu.addEventListener("focusout", event => { if (!menu.contains(event.relatedTarget)) menu.open = false; });
+    menu.append(toggle, choices);
+    actions.append(open, menu);
+    row.append(icon, details, saved, actions);
     return row;
   });
   list.replaceChildren(...rows);
@@ -48,7 +132,12 @@ function renderList() {
     !rows.length ? "No projects match your search." : rows.length + (rows.length === 1 ? " project" : " projects");
 }
 
-function reset() {
+function reset(keepSearch = false) {
+  managing?.controller.abort();
+  managing = undefined;
+  if (manageDialog.open) manageDialog.close();
+  manageName.value = "";
+  element("manage-question").textContent = "";
   request?.abort();
   request = undefined;
   opening?.abort();
@@ -56,7 +145,7 @@ function reset() {
   pending = undefined;
   if (dialog.open) dialog.close();
   element("replace-description").textContent = "";
-  search.value = "";
+  if (!keepSearch) search.value = "";
   projects = [];
   list.replaceChildren();
   retry.hidden = signIn.hidden = filter.hidden = true;
@@ -67,8 +156,8 @@ function isCurrent(controller) {
   return !controller.signal.aborted && owner && auth?.currentUser?.uid === owner.uid;
 }
 
-async function refresh() {
-  reset();
+async function refresh(keepSearch = false) {
+  reset(keepSearch);
   if (!auth) {
     status.textContent = "Couldn’t connect to sign-in. Check your connection and try again.";
     retry.hidden = false;
@@ -95,6 +184,7 @@ async function refresh() {
 function enterWorkspace(file, replace = false) {
   const draft = readWorkspaceDraft();
   if (draft && !replace && !(draft.code === file?.code && draft.name === file.name &&
+      draft.project?.uid === file.project?.uid && draft.project?.id === file.project?.id &&
       draft.codeLanguage === file.codeLanguage && draft.lineEnding === file.lineEnding)) {
     pending = { file, draft };
     element("replace-description").textContent = file
@@ -143,11 +233,11 @@ element("new-project").addEventListener("click", () => {
 });
 search.addEventListener("input", renderList);
 signIn.addEventListener("click", openAccountDialog);
-retry.addEventListener("click", () => auth ? refresh() : location.reload());
+retry.addEventListener("click", () => auth ? refresh(true) : location.reload());
 observeWorkspaceAccount((nextAuth, nextOwner) => {
   auth = nextAuth;
   owner = nextOwner;
   refresh();
 });
-window.addEventListener("pagehide", reset);
+window.addEventListener("pagehide", () => reset());
 window.addEventListener("pageshow", event => { if (event.persisted) location.reload(); });

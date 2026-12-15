@@ -27,7 +27,7 @@ export function bindWorkspaceHandoff(root, readOpening, { keepMatchingFile = tru
     }
 
     const draft = readWorkspaceDraft();
-    const matches = draft?.code === file.code && draft.codeLanguage === (file.codeLanguage ?? "java") && (keepMatchingFile ||
+    const matches = !draft?.project && draft?.code === file.code && draft.codeLanguage === (file.codeLanguage ?? "java") && (keepMatchingFile ||
       (draft.name === file.name && draft.origin === file.origin && draft.lineEnding === file.lineEnding));
     if (draft && !matches && !replace) {
       message.textContent = `You have a saved draft, ${draft.name}.`;

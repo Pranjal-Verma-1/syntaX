@@ -1,14 +1,7 @@
-# Enable private project saves
+# Publish project-management rules
 
-1. In Firebase Console, open project `syntax-3148c` and choose **Build → Firestore Database**. If the default database already exists, use it. Otherwise choose **Create database**, select **Standard edition**, use database ID `(default)`, choose the permanent location for your users, and start in **Production mode**.
-2. From the syntaX repository root, authenticate the Firebase CLI as a project administrator and deploy the checked-in rules.
+In [Firebase Console](https://console.firebase.google.com/project/syntax-3148c/firestore/databases/-default-/security/rules), select project `syntax-3148c`, database `(default)`, and the **Rules** tab. Replace the editor contents with the complete checked-in `firestore.rules`, click **Publish**, and confirm the active revision.
 
-   ```sh
-   npx firebase-tools login
-   npx firebase-tools deploy --only firestore:rules --project syntax-3148c
-   ```
+Version 72 creates documents with six fields. Its saves still pass these rules. The first update to one of those documents advances its revision from an implicit zero to one. Each subsequent update advances it once. The workspace and dashboard submit the exact Firestore document update time as a precondition on updates and deletes. Firestore rules validate project fields, ownership, immutable creation time, the next revision and the server update timestamp. A delete has no post-write document to validate, so the client supplies the concurrency precondition on its delete commit.
 
-   For a database shared with other apps, merge their existing rules into `firestore.rules` before deploying. Review overlapping matches: Firebase allows an operation if any matching rule grants access.
-3. In **Firestore Database → Rules**, verify the published rules scope access to `/users/{uid}/projects/{projectId}` and require `request.auth.uid == uid`. Release the workspace build after those rules are active.
-
-The workspace uses the signed-in user's Firebase ID token for a Firestore commit. Each explicit save creates a new project snapshot. Firestore assigns `createdAt` and `updatedAt` on the server. The first successful save creates the collection automatically.
+Before releasing the candidate, verify the active rules and exercise create, open, edit/save, rename, duplicate and delete using a disposable signed-in project. Check a stale second-tab write and verify that a guest cannot read or mutate the project.

@@ -3,18 +3,29 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid}/projects/{projectId} {
       function isOwner() {
-        return request.auth != null && request.auth.uid == uid;
+        return request.auth != null && request.auth.uid == uid
+          && request.auth.token.firebase.sign_in_provider != 'anonymous';
       }
+
       function validProject(data) {
-        return data.keys().hasOnly(['name', 'filename', 'source', 'language', 'createdAt', 'updatedAt'])
+        return data.keys().hasAll(['name', 'filename', 'source', 'language', 'createdAt', 'updatedAt'])
+          && data.keys().hasOnly(['name', 'filename', 'source', 'language', 'createdAt', 'updatedAt', 'revision'])
           && data.name is string && data.name.size() > 0 && data.name.size() <= 100
           && data.filename is string && data.filename.size() > 0 && data.filename.size() <= 255
           && data.source is string && data.source.size() > 0 && data.source.size() <= 12000
           && data.language in ['java', 'python']
-          && data.createdAt == request.time && data.updatedAt == request.time;
+          && data.updatedAt == request.time;
       }
-      allow read: if isOwner();
-      allow create: if isOwner() && validProject(request.resource.data);
+
+      allow read, delete: if isOwner();
+      allow create: if isOwner() && validProject(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.get('revision', 0) is int
+        && request.resource.data.get('revision', 0) == 0;
+      allow update: if isOwner() && validProject(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.revision is int
+        && request.resource.data.revision == resource.data.get('revision', 0) + 1;
     }
   }
 }

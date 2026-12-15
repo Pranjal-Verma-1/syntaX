@@ -50,6 +50,7 @@
             <button type="button" class="tool" id="save-project">Save project</button>
             <button type="button" class="tool examples-tool" id="load-example" aria-label="Load code example" aria-haspopup="dialog" aria-controls="java-example-picker"><svg class="ui-icon" aria-hidden="true"><use href="#ic-book"/></svg> Examples <svg class="ui-icon" aria-hidden="true"><use href="#ic-chevron"/></svg></button>
           </div>
+          <p id="project-save-state" class="project-save-state" role="status" hidden></p>
           <div class="editor-tabbar">
             <label class="file-tab" for="source-code"><svg class="ui-icon" aria-hidden="true"><use href="#ic-file"/></svg> <span id="source-filename" class="source-filename" hidden></span><span class="untitled">Untitled.java</span></label>
             <div class="file-tools" aria-label="Editor tools">
@@ -59,6 +60,7 @@
               <div class="extra-tools">
                 <button type="button" class="tool" id="more-tools" aria-label="More editor tools" title="More editor tools" aria-expanded="false" aria-controls="extra-tools"><svg class="ui-icon" aria-hidden="true"><use href="#ic-more"/></svg></button>
                 <div class="tools-disclosure" id="extra-tools" hidden>
+                  <button type="button" class="tool" id="save-as-new">Save as new project</button>
                   <button type="button" class="tool" id="view-changes" aria-expanded="false" aria-controls="workspace-changes"><svg class="ui-icon" aria-hidden="true"><use href="#ic-diff"/></svg> View changes</button>
                   <button type="button" class="tool" id="explain-selection" aria-describedby="selection-description gemini-disclosure" disabled><svg class="ui-icon" aria-hidden="true"><use href="#ic-spark"/></svg> Explain selection</button>
                 </div>

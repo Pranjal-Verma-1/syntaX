@@ -15,6 +15,12 @@ function parseDraft(data, limit) {
       typeof codeLanguage !== "string" || !Object.hasOwn(codeLanguages, codeLanguage) ||
       (lineEnding !== "\n" && lineEnding !== "\r\n")) return null;
   const draft = { code, name, origin, lineEnding, codeLanguage };
+  const project = data.project;
+  if (project && typeof project.id === "string" && project.id && !project.id.includes("/") &&
+      typeof project.uid === "string" && project.uid && typeof project.name === "string" &&
+      typeof project.updateTime === "string" && Number.isSafeInteger(project.revision) && project.revision >= 0 &&
+      typeof project.saved?.source === "string" && typeof project.saved.filename === "string" &&
+      Object.hasOwn(codeLanguages, project.saved.language)) draft.project = project;
   if (typeof baseline?.code === "string" && baseline.code.length <= limit && !baseline.code.includes("\r") &&
       (baseline.kind === "open" || baseline.kind === "restore")) {
     draft.baseline = { code: baseline.code, kind: baseline.kind };

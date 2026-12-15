@@ -1,84 +1,105 @@
-import { openAccountDialog, workspaceAuth } from "./account.js";
+import { observeWorkspaceAccount, openAccountDialog, workspaceAuth } from "./account.js";
+import { writeProject } from "./project-writes.js";
 
-// Each explicit save creates a private snapshot. Firestore applies both timestamps
-// in the same commit and checks the Firebase ID token against the owner's path.
-async function createProject(auth, owner, id, project) {
-  const token = await owner.getIdToken();
-  if (auth.currentUser?.uid !== owner.uid) throw new Error("Account changed");
-  const database = "projects/" + auth.app.options.projectId + "/databases/(default)";
-  const fields = Object.fromEntries(Object.entries(project).map(([key, value]) => [key, { stringValue: value }]));
-  return fetch("https://firestore.googleapis.com/v1/" + database + "/documents:commit", {
-    method: "POST",
-    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-    body: JSON.stringify({ writes: [{
-      update: { name: database + "/documents/users/" + owner.uid + "/projects/" + id, fields },
-      currentDocument: { exists: false },
-      updateTransforms: ["createdAt", "updatedAt"].map(fieldPath => ({ fieldPath, setToServerValue: "REQUEST_TIME" })),
-    }] }),
+export function setupProjectSave({ readDocument, project, documentVersion, attach }) {
+  const el = id => document.getElementById(id);
+  const dialog = el("project-dialog");
+  const input = el("project-name");
+  const status = el("project-status");
+  const state = el("project-save-state");
+  const submit = el("project-form").querySelector('[type="submit"]');
+  let auth, account, operation, creating, error;
+  function sync() {
+    const doc = readDocument();
+    const ref = project();
+    const same = ref?.uid === account?.uid && ref?.saved && Object.keys(doc).every(k => doc[k] === ref.saved[k]);
+    const busy = Boolean(operation);
+    const failure = error?.version === documentVersion() && error.message;
+    state.dataset.state = busy ? "saving" : failure ? "failed" : same ? "saved" : "unsaved";
+    state.textContent = busy ? "Saving…" : failure ? "Save failed. " + failure :
+      same ? "Saved · " + ref.name : ref && ref.uid !== account?.uid ? "Unsaved · Open the original account or save as a new project." : "Unsaved";
+    state.hidden = !doc.source && !ref && !busy && !failure;
+    el("save-project").disabled = busy;
+    el("save-as-new").disabled = busy;
+    submit.disabled = input.disabled = busy;
+  }
+
+  observeWorkspaceAccount((nextAuth, user) => {
+    if (account?.uid !== user?.uid) {
+      operation = creating = error = undefined;
+      if (dialog.open) dialog.close();
+    }
+    auth = nextAuth;
+    account = user;
+    sync();
   });
-}
 
-export function setupProjectSave(readDocument) {
-  const open = document.querySelector("#save-project");
-  const dialog = document.querySelector("#project-dialog");
-  const form = document.querySelector("#project-form");
-  const input = document.querySelector("#project-name");
-  const status = document.querySelector("#project-status");
-  const save = form.querySelector('[type="submit"]');
-  const close = document.querySelector("#project-close");
-  let auth;
-  let owner;
-  let id;
-  let busy = false;
+  async function persist(owner, id, name, previous) {
+    if (operation || auth?.currentUser?.uid !== owner.uid) return;
+    const source = readDocument();
+    const version = documentVersion();
+    if (!source.source.trim() || !name) {
+      error = { version, message: "Enter code and a project name before saving." };
+      status.textContent = error.message;
+      sync();
+      return;
+    }
+    const job = operation = {};
+    error = undefined;
+    status.textContent = "Saving…";
+    sync();
+    try {
+      const updateTime = await writeProject(auth, owner, id, { name, ...source }, previous);
+      if (operation !== job || auth.currentUser?.uid !== owner.uid || version !== documentVersion()) return;
+      attach({ uid: owner.uid, id, name, updateTime, revision: previous ? previous.revision + 1 : 0, saved: source });
+      if (dialog.open) dialog.close();
+      creating = undefined;
+    } catch (cause) {
+      if (operation !== job || auth.currentUser?.uid !== owner.uid || version !== documentVersion()) return;
+      error = { version, message: cause.message };
+      status.textContent = error.message;
+    } finally {
+      if (operation === job) {
+        operation = undefined;
+        sync();
+      }
+    }
+  }
 
-  open.addEventListener("click", async () => {
+  async function start(asNew) {
     auth = await workspaceAuth();
-    owner = auth?.currentUser;
+    const owner = auth?.currentUser;
     if (!owner) return openAccountDialog();
-    if (dialog.open) return;
-    id = crypto.randomUUID();
-    input.value = readDocument().filename.replace(/\.[^.]+$/, "").slice(0, input.maxLength);
-    input.disabled = false;
-    save.hidden = false;
+    if (operation || dialog.open) return;
+    const ref = project();
+    if (ref && !asNew) {
+      if (owner.uid !== ref.uid) {
+        error = { version: documentVersion(), message: "Use the original account or choose Save as new project." };
+        sync();
+        return;
+      }
+      if (Object.entries(readDocument()).every(([key, value]) => value === ref.saved[key])) return;
+      return persist(owner, ref.id, ref.name, ref);
+    }
+    if (!creating || creating.owner.uid !== owner.uid || creating.version !== documentVersion() || creating.asNew !== asNew) {
+      creating = { id: crypto.randomUUID(), owner, version: documentVersion(), asNew };
+    }
+    el("project-title").textContent = asNew ? "Save as new project" : "Save project";
+    input.value = ref?.uid === owner.uid ? (ref.name.slice(0, 93) + " (copy)") : readDocument().filename.replace(/\.[^.]+$/, "").slice(0,100);
     status.textContent = "";
     dialog.showModal();
     input.focus();
     input.select();
-  });
-
-  close.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => open.focus());
-  form.addEventListener("submit", async event => {
+  }
+  el("save-project").addEventListener("click", () => start(false));
+  el("save-as-new").addEventListener("click", () => start(true));
+  el("project-close").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("cancel", event => { if (operation) event.preventDefault(); });
+  dialog.addEventListener("close", () => el("save-project").focus());
+  el("project-form").addEventListener("submit", event => {
     event.preventDefault();
-    if (busy || save.hidden) return;
-    const project = { name: input.value.trim(), ...readDocument() };
-    if (!project.name || !project.source.trim()) {
-      status.textContent = project.name ? "Enter code before saving a project." : "Enter a project name.";
-      return;
-    }
-    if (auth.currentUser?.uid !== owner.uid) {
-      status.textContent = "Your account changed. Close this dialog and choose Save project again.";
-      return;
-    }
-    busy = true;
-    open.disabled = save.disabled = input.disabled = true;
-    status.textContent = "Saving…";
-    try {
-      const response = await createProject(auth, owner, id, project);
-      if (!response.ok) {
-        status.textContent = response.status === 403 ? "Firestore denied this save. Check your account and project access."
-          : "Couldn’t save to Firestore. Your code is still in the editor.";
-        return;
-      }
-      status.textContent = "Project saved.";
-      save.hidden = true;
-      if (dialog.open) close.focus();
-    } catch {
-      status.textContent = "Couldn’t confirm the save. Check your connection and account.";
-    } finally {
-      busy = false;
-      open.disabled = save.disabled = false;
-      input.disabled = save.hidden;
-    }
+    if (creating && creating.version === documentVersion()) persist(creating.owner, creating.id, input.value.trim(), null);
   });
+  sync();
+  return { sync };
 }

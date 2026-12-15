@@ -39,5 +39,13 @@
     <p id="replace-description"></p>
     <div class="dialog-actions"><button type="button" class="project-secondary" id="keep-draft" autofocus>Cancel</button><button type="button" class="project-primary" id="replace-confirm">Replace draft</button></div>
   </dialog>
+  <dialog class="account-dialog" id="manage-project" aria-labelledby="manage-title" aria-describedby="manage-question">
+    <form id="manage-form">
+      <h2 id="manage-title"></h2><p id="manage-question"></p>
+      <label id="manage-label">Project name<input id="manage-name" maxlength="100" autocomplete="off"></label>
+      <p id="manage-status" role="status"></p>
+      <div class="dialog-actions"><button id="manage-cancel" type="button" class="project-secondary">Cancel</button><button id="manage-submit" type="submit" class="project-primary"></button></div>
+    </form>
+  </dialog>
 </body>
 </html>

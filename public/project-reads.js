@@ -18,15 +18,16 @@ async function read(auth, owner, url, signal) {
 
 export async function listProjects(auth, owner, signal) {
   const url = new URL(ownerCollection(auth, owner));
-  for (const key of ["name", "filename", "language", "updatedAt"]) url.searchParams.append("mask.fieldPaths", key);
+  for (const key of ["name", "filename", "language", "updatedAt", "revision"]) url.searchParams.append("mask.fieldPaths", key);
   url.searchParams.set("pageSize", "100");
   const projects = [];
   let page;
   do {
     if (page) url.searchParams.set("pageToken", page);
     const result = await read(auth, owner, url, signal);
-    for (const { name, fields } of result.documents ?? []) {
+    for (const { name, fields, updateTime } of result.documents ?? []) {
       projects.push({
+        updateTime, revision: Number(fields.revision?.integerValue ?? 0),
         id: name.slice(name.lastIndexOf("/") + 1),
         name: fields.name.stringValue, filename: fields.filename.stringValue,
         language: fields.language.stringValue, updatedAt: fields.updatedAt.timestampValue,
@@ -41,10 +42,12 @@ export async function listProjects(auth, owner, signal) {
 
 export async function readProject(auth, owner, id, signal) {
   const url = ownerCollection(auth, owner) + "/" + encodeURIComponent(id);
-  const { fields } = await read(auth, owner, url, signal);
+  const { fields, updateTime } = await read(auth, owner, url, signal);
   const source = fields.source.stringValue;
   return {
     name: fields.filename.stringValue, codeLanguage: fields.language.stringValue, origin: "import",
+    project: { id, uid: owner.uid, name: fields.name.stringValue, updateTime, revision: Number(fields.revision?.integerValue ?? 0),
+      saved: { filename: fields.filename.stringValue, language: fields.language.stringValue, source: source.replace(/\r\n?/g, "\n") } },
     code: source.replace(/\r\n?/g, "\n"), lineEnding: source.includes("\r\n") ? "\r\n" : "\n",
   };
 }

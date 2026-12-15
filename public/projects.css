@@ -38,3 +38,17 @@
   .projects-page .wordmark { font-size: 18px; }
   .projects-page .studio-nav .brand { gap: 3px; }
 }
+.project-row-actions { display: flex; align-items: center; gap: 4px; }
+.project-menu { position: relative; }
+.project-menu summary { display: grid; place-items: center; width: 40px; height: 42px; list-style: none; border-radius: 50%; cursor: pointer; }
+.project-menu summary::-webkit-details-marker { display: none; }
+.project-menu summary:hover, .project-menu[open] summary { background: var(--ws-field); }
+.project-menu-items { position: absolute; z-index: 1; top: 100%; right: 0; min-width: 8rem; padding: 5px; background: var(--ws-surface); border: 1px solid var(--ws-border); border-radius: 12px; box-shadow: 0 6px 18px #0002; }
+.project-menu-items button { display: block; width: 100%; border: 0; border-radius: 8px; text-align: left; padding: 9px 12px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.project-menu-items button:hover { background: var(--ws-field); }
+.project-menu-items button:last-child { color: var(--ws-negative); }
+#manage-label { display: grid; gap: 5px; margin: 14px 0; text-align: left; font-weight: 650; }
+#manage-name { width: 100%; padding: 10px; color: var(--ws-text); background: var(--ws-field); border: 1px solid var(--ws-border); border-radius: 8px; font: inherit; }
+@media (max-width:650px) {
+  .project-row-actions { grid-column: 2; grid-row: 1 / span 2; }
+}

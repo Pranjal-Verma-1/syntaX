@@ -91,6 +91,9 @@ let selectionAnalysisBaseline;
 let selectedRange;
 let editorRange;
 let sourceFile;
+let activeProject;
+let projectControls;
+let projectDocumentVersion = 0;
 let pendingEdit;
 let bundledCompilerError;
 let compilerErrorSnapshot;
@@ -312,6 +315,8 @@ codeLanguage.addEventListener("change", () => {
 });
 
 function showSourceFile(file) {
+  projectDocumentVersion++;
+  activeProject = file.project;
   codeLanguage.value = file.codeLanguage ?? languageForFilename(file.name);
   const { origin, lineEnding } = file;
   const name = origin === "paste" ? "" : file.name;
@@ -366,6 +371,7 @@ function loadEditorSource(code, file, { restoring = false, action, diagnostic } 
   syncDraftPrompt();
   markAnswer();
   updateReadyMessage();
+  projectControls?.sync();
   editor.focus();
   return true;
 }
@@ -381,7 +387,7 @@ function saveEditorDraft({ forReload = false, metadataChanged = false } = {}) {
 
   const file = sourceFile ?? { name: draftFilename(), origin: "paste", lineEnding: "\n" };
   const next = code.trim() ? {
-    code, codeLanguage: codeLanguage.value, name: file.name, origin: file.origin, lineEnding: file.lineEnding, baseline: documentBaseline,
+    project: activeProject, code, codeLanguage: codeLanguage.value, name: file.name, origin: file.origin, lineEnding: file.lineEnding, baseline: documentBaseline,
   } : null;
   if (!draftAttached && savedDraft && !sameDraft(next, savedDraft)) {
     if (draftReplacementDeclined) return false;
@@ -400,7 +406,8 @@ function saveEditorDraft({ forReload = false, metadataChanged = false } = {}) {
 }
 
 function sameDraft(a, b) {
-  return a?.code === b?.code && a?.codeLanguage === b?.codeLanguage && a?.name === b?.name &&
+  return a?.project?.id === b?.project?.id && a?.project?.uid === b?.project?.uid && a?.project?.updateTime === b?.project?.updateTime &&
+    a?.code === b?.code && a?.codeLanguage === b?.codeLanguage && a?.name === b?.name &&
     a?.origin === b?.origin && a?.lineEnding === b?.lineEnding &&
     a?.baseline?.code === b?.baseline?.code && a?.baseline?.kind === b?.baseline?.kind;
 }
@@ -1573,11 +1580,22 @@ workspaceUpdate = setupWorkspaceUpdate({
 });
 
 
-setupProjectSave(() => ({
-  filename: sourceFile?.name ?? draftFilename(),
-  source: editor.value,
-  language: codeLanguage.value,
-}));
+projectControls = setupProjectSave({
+  readDocument: () => ({
+    filename: sourceFile?.name ?? draftFilename(),
+    source: editor.value,
+    language: codeLanguage.value,
+  }),
+  project: () => activeProject,
+  documentVersion: () => projectDocumentVersion,
+  attach(project) {
+    activeProject = project;
+    saveEditorDraft({ metadataChanged: true });
+  },
+});
+editor.addEventListener("input", projectControls.sync);
+downloadName.addEventListener("input", projectControls.sync);
+codeLanguage.addEventListener("change", projectControls.sync);
 
 // If tab storage failed or the visitor kept a different draft, give them a
 // chance to stay with their edits before navigating to the dashboard.
