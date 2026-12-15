@@ -19,14 +19,12 @@ async function read(auth, owner, url, signal) {
 export async function listProjects(auth, owner, signal) {
   const url = new URL(ownerCollection(auth, owner));
   for (const key of ["name", "filename", "language", "updatedAt"]) url.searchParams.append("mask.fieldPaths", key);
-  url.searchParams.set("orderBy", "updatedAt desc");
   url.searchParams.set("pageSize", "100");
   const projects = [];
   let page;
   do {
     if (page) url.searchParams.set("pageToken", page);
-    // The REST transcoder expects a percent-encoded space in orderBy.
-    const result = await read(auth, owner, url.href.replaceAll("+", "%20"), signal);
+    const result = await read(auth, owner, url, signal);
     for (const { name, fields } of result.documents ?? []) {
       projects.push({
         id: name.slice(name.lastIndexOf("/") + 1),
@@ -36,7 +34,9 @@ export async function listProjects(auth, owner, signal) {
     }
     page = result.nextPageToken;
   } while (page);
-  return projects;
+  // Firestore returns UTC timestamps with optional fractional seconds. Strip
+  // the trailing Z so a fractional second sorts after the same whole second.
+  return projects.sort((a, b) => b.updatedAt.slice(0, -1).localeCompare(a.updatedAt.slice(0, -1)));
 }
 
 export async function readProject(auth, owner, id, signal) {
