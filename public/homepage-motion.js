@@ -3,6 +3,8 @@ if ("IntersectionObserver" in window) {
   const targets = new Map([
     [document.querySelector(".feature-heading"), document.querySelector("#features")],
     [document.querySelector(".peek-card"), document.querySelector(".peek-section")],
+    [document.querySelector(".faq-intro"), document.querySelector(".faq-section")],
+    [document.querySelector("#closing-title"), document.querySelector(".closing-cta")],
   ]);
 
   const observer = new IntersectionObserver((entries) => {
