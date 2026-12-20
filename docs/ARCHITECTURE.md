@@ -1,6 +1,6 @@
 # syntaX architecture
 
-This document describes live release **v75** at source commit `820a56f`. See the [README](../README.md) for the live links and local setup.
+This document describes live release **v76** from GitHub application source `8219f4a`. See the [README](../README.md) for the live links and local setup.
 
 ## System overview
 
@@ -91,7 +91,7 @@ The [migration](../drizzle/0000_analysis_quota.sql) defines counters keyed by bu
 
 - **Trust boundaries.** The Gemini API key stays in the Worker, Firebase IDs are verified before using account quotas, and Firestore rules authorize access independently of browser controls. D1 holds quota counters and expiration times. Submitted code is sent to Gemini when the user asks for analysis, or stored in Firestore when the user explicitly saves a project.
 - **Error handling.** Invalid input or disallowed request origins are rejected before the provider call. An invalid bearer token receives `401`, missing quota storage returns a fail-closed `503`, and known rate limits provide `429` with `Retry-After` when available. The Worker maps provider errors into safe response messages. Drafts, editor tools, and local downloads remain available offline after a successful workspace cache install.
-- **Deployment.** [`scripts/build.mjs`](../scripts/build.mjs) embeds the public assets and Worker source in `dist/server/index.js`. The [hosting manifest](../.openai/hosting.json) declares the Sites project and logical binding `DB`. Sites manages the production Cloudflare Worker and D1 database, applying the hosted migration in its deployment workflow. GitHub hosts source and documentation. A push there does not publish a new Sites release.
+- **Deployment.** [`scripts/build.mjs`](../scripts/build.mjs) embeds the public assets and Worker source in `dist/server/index.js`. The [hosting manifest](../.openai/hosting.json) declares the Sites project and logical binding `DB`. Sites manages the production Cloudflare Worker and D1 database, applying the hosted migration in its deployment workflow. GitHub hosts source and documentation. Publishing is a separate Sites operation. For v76, the Sites source merge `1709e06` preserved the exact application source tree from `8219f4a` and retained the existing D1 binding and schema.
 - **Verification.** The [D1 test](../scripts/check-analysis-quota.mjs) uses Miniflare and a mocked provider. The [Firestore test](../scripts/check-project-rules.py) uses an emulator to verify owner access and stale-write rejection. The [browser rendering test](../scripts/check-workspace-summary.py) covers structured fixes and summary fallbacks. Commands are in the [README](../README.md#tests).
 
 ## Known limitations

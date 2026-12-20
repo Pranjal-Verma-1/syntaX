@@ -1,0 +1,14 @@
+# syntaX three-minute demo
+
+Open the [homepage](https://syntax-visual-kit.sharphaven514.chatgpt.site/), [architecture guide](ARCHITECTURE.md), and [My Projects](https://syntax-visual-kit.sharphaven514.chatgpt.site/projects) in advance. The default walkthrough uses a preset example and needs no AI requests or account.
+
+| Time | On screen | Talk track |
+| --- | --- | --- |
+| 0:00–0:25 | Start at the homepage and point out **Try your own code**. Scroll to **Preview a fix**. | “syntaX helps Java and Python developers understand unfamiliar code and review fixes in the browser. I'll start with a Java example where the output looks surprising.” |
+| 0:25–0:55 | Show `17 / 2` and `8.0`. Select **Apply fix**, show the cast and `8.5`, then select **Undo**. | “Java divides the two integers first. The result is 8 before it is assigned to a double. Casting an operand before division changes the result to 8.5. This card is a preset demonstration.” |
+| 0:55–1:35 | Select **Open in workspace** from the original state. Select `totalMarks / subjects` and show **More editor tools → Explain selection** without activating it. At a narrow width, show **Code** and **Assistant**. | “The workspace opens the original Java file with Suggest a fix selected. Explain selection sends the full snippet and offsets so the Worker can identify the exact expression. A returned edit can be previewed and applied only while it still matches the submitted source.” |
+| 1:35–2:05 | Show **Save project** and **My Projects**. With an authorized test account already signed in, show the project list. In guest mode, show the sign-in prompt and close it. | “Editing is available as a guest. Firebase Authentication handles Google sign-in. Firestore rules constrain project access to the owner's UID, and write preconditions reject stale updates and deletes.” |
+| 2:05–2:40 | Show the [analysis sequence diagram](ARCHITECTURE.md#analysis-request-and-editing-flow). | “The Cloudflare Worker validates input, reserves shared D1 quota in one atomic write, and then calls Gemini with a server-side key. Over-limit requests get retry timing. If quota storage is unavailable, editing keeps working and analysis stops before calling Gemini.” |
+| 2:40–3:00 | Return to the workspace. | “The project is live on ChatGPT Sites, with source on GitHub. Run Code is disabled. The homepage demonstrates known outcomes and the assistant analyzes source as text. Model suggestions still need a developer's review.” |
+
+If a live answer is appropriate for the audience, replace the selection-control tour with one **Analyze code** submission on the bundled example. Show the actual response and review any proposed edit if it appears. If the provider is unavailable or returns no edit, continue with the preset demonstration and the request-flow diagram.

@@ -1,6 +1,6 @@
 # syntaX
 
-syntaX is a browser-based AI code helper for Java and Python. Use it to understand unfamiliar code, investigate a bug, or review a proposed fix before applying it. The live release is **v75** ([source commit `820a56f`](https://github.com/Pranjal-Verma-1/syntaX/commit/820a56f7e0559c45b9671d4d78568e16b550ef75)).
+syntaX is a browser-based AI code helper for Java and Python. Use it to understand unfamiliar code, investigate a bug, or review a proposed fix before applying it. The live release is **v76** ([application source `8219f4a`](https://github.com/Pranjal-Verma-1/syntaX/commit/8219f4a8a9c7165c24bfb1af23dec4e8c85944f1)).
 
 [Live demo](https://syntax-visual-kit.sharphaven514.chatgpt.site/) · [Workspace](https://syntax-visual-kit.sharphaven514.chatgpt.site/workspace) · [My Projects](https://syntax-visual-kit.sharphaven514.chatgpt.site/projects)
 
@@ -14,7 +14,7 @@ syntaX is a browser-based AI code helper for Java and Python. Use it to understa
 
 ## Architecture
 
-See the [architecture guide](docs/ARCHITECTURE.md) for diagrams and the [interview guide](docs/INTERVIEW_GUIDE.md) for a project walkthrough.
+See the [architecture guide](docs/ARCHITECTURE.md) for diagrams and data flows. The [project walkthrough](docs/PROJECT_WALKTHROUGH.md), [three-minute demo script](docs/DEMO_SCRIPT.md), [résumé entry](docs/RESUME_ENTRY.md), and [interview guide](docs/INTERVIEW_GUIDE.md) cover the portfolio presentation.
 
 | Layer | Implementation |
 | --- | --- |
@@ -83,7 +83,7 @@ Run the build before the Worker tests. These checks use local services or mocks 
 
 ## Security, privacy, and current limits
 
-- AI requests send the selected snippet or change context and any supplied diagnostic or follow-up context to Gemini. The workspace discloses that Google may use free-tier submissions to improve its products. Use code you are allowed to share and remove secrets before submitting.
+- Snippet analysis and Explain selection send the full snippet to Gemini. Explain selection includes the selected offsets. Change explanations send the selected diff group and nearby context, and requests may also include a current diagnostic or follow-up context where applicable. The workspace discloses that Google may use free-tier submissions to improve its products. Use code you are allowed to share and remove secrets before submitting.
 - The Gemini key stays in the Worker. The Firebase web configuration returned to the browser is public. Firestore project access is restricted by the owner's UID, and the quota table stores bucket identifiers, counts, and expiration times.
 - Drafts and recent analyses use same-tab session storage. Saving a project writes its source to Firestore. The Service Worker caches workspace assets for offline access.
 - **Run Code is disabled.** syntaX analyzes source as text. It has no hosted Java or Python execution endpoint. AI responses can be wrong, so review every proposed change before applying it. The editor accepts up to 12,000 characters, and live analysis depends on both syntaX quotas and Gemini availability.

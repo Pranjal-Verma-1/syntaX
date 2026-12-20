@@ -1,6 +1,6 @@
 # syntaX interview guide
 
-Use this guide to describe **v75**. The [architecture document](ARCHITECTURE.md) and [README](../README.md) map the claims below to the source and test scripts.
+Use this guide to describe **v76**. The [architecture document](ARCHITECTURE.md) and [README](../README.md) map the claims below to the source and test scripts.
 
 ## 60-second introduction
 
@@ -73,6 +73,18 @@ The D1 integration test uses Miniflare and a mocked provider for concurrent rese
 
 Submitting source for analysis is different from executing arbitrary programs. Execution would need a verified isolation boundary, no sandbox networking or host credentials, strict resource and output limits, and reliable cleanup. The live app includes no execution backend.
 
+### 13. What data leaves the browser when I explain selected code?
+
+The full snippet provides context, and the selection offsets identify the exact range. A diff explanation sends the selected before-and-after group with up to three unchanged lines on either side. Local editing and the preset homepage demos work without an analysis request. Saving a project is a separate operation that writes the source to Firestore.
+
+### 14. Why is the Firebase web configuration public while the Gemini key stays private?
+
+The Firebase web configuration tells the frontend which project to use. A Firebase ID token establishes identity, and Firestore rules enforce which documents that identity can access. The Gemini key authorizes provider calls, so only the Worker reads it from its server environment.
+
+### 15. How do you ship a UI update without replacing the quota database?
+
+The build packages the browser assets and Worker into one entry point. Sites deploys that entry point using the existing Site ID and the `DB` binding declared in the hosting manifest. For v76 the migration and production schema were unchanged, and post-release checks confirmed the binding and table still existed. GitHub updates and Sites publishing are separate.
+
 ## Engineering challenges and tradeoffs
 
 - **AI edits versus editor state.** Exact-match checks reject ambiguous edits, so some responses are explanation-only or copyable. This sacrifices automatic application when the target is unclear and preserves the user's current text.
@@ -82,7 +94,7 @@ Submitting source for analysis is different from executing arbitrary programs. E
 
 ## Future improvements
 
-These are proposals, outside the v75 implementation.
+These are proposals, outside the v76 implementation.
 
 - Evaluate execution in an isolated test environment only after network denial, resource enforcement, cleanup, and budget controls are verified.
 - Evaluate sliding-window quotas or a fairer policy for users sharing a network, using measured usage before changing the deployed limits.
