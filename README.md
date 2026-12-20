@@ -14,6 +14,8 @@ syntaX is a browser-based AI code helper for Java and Python. Use it to understa
 
 ## Architecture
 
+See the [architecture guide](docs/ARCHITECTURE.md) for diagrams and the [interview guide](docs/INTERVIEW_GUIDE.md) for a project walkthrough.
+
 | Layer | Implementation |
 | --- | --- |
 | Browser | HTML, CSS, and JavaScript modules in [`public/`](public/), with a Service Worker for the workspace shell |
