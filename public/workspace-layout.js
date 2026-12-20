@@ -1,28 +1,35 @@
 const narrow = matchMedia("(max-width: 799px)");
-const tabs = [...document.querySelectorAll(".studio-tabs [role=tab]")];
+const tabs = [...document.querySelectorAll(".studio-tabs button[role=tab]")].filter(tab => tab instanceof HTMLButtonElement);
 const panels = tabs.map(tab => document.getElementById(tab.getAttribute("aria-controls")));
 let activePanel = panels[0];
 
 export function showPanelFor(element) {
   const panel = panels.find(item => item.contains(element));
   if (!panel) return;
+  const moveFocus = narrow.matches && activePanel !== panel && activePanel.contains(document.activeElement);
   activePanel = panel;
   document.body.dataset.pane = panel === panels[0] ? "code" : "assistant";
   tabs.forEach((tab, index) => {
     const active = panels[index] === panel;
     tab.setAttribute("aria-selected", String(active));
     tab.tabIndex = active ? 0 : -1;
+    if (active && moveFocus) tab.focus({ preventScroll: true });
   });
 }
 
 export function setupWorkspaceLayout() {
-  const body = document.querySelector(".editor-body");
-  const divider = body.querySelector(".splitter");
+  const body = /** @type {HTMLElement | null} */ (document.querySelector(".editor-body"));
+  const divider = /** @type {HTMLElement | null | undefined} */ (body?.querySelector(".splitter"));
   const more = document.querySelector("#more-tools");
-  const extras = document.querySelector("#extra-tools");
-  let share = 0.6;
+  const extras = /** @type {HTMLElement | null} */ (document.querySelector("#extra-tools"));
+  if (!(body instanceof HTMLElement && divider instanceof HTMLElement &&
+      more instanceof HTMLButtonElement && extras instanceof HTMLElement)) return;
 
-  function syncSize(fraction = share) {
+  let preferredShare = 0.6;
+  let share = preferredShare;
+  let dragOffset = 0;
+
+  function syncSize(fraction = preferredShare) {
     if (narrow.matches) return;
     const width = body.clientWidth - divider.offsetWidth;
     if (!width) return;
@@ -31,28 +38,33 @@ export function setupWorkspaceLayout() {
     share = Math.max(min, Math.min(max, fraction));
     body.style.setProperty("--code-width", share + "fr");
     body.style.setProperty("--assistant-width", (1 - share) + "fr");
-    divider.setAttribute("aria-valuemin", Math.round(min * 100));
-    divider.setAttribute("aria-valuemax", Math.round(max * 100));
-    divider.setAttribute("aria-valuenow", Math.round(share * 100));
+    divider.setAttribute("aria-valuemin", String(Math.round(min * 100)));
+    divider.setAttribute("aria-valuemax", String(Math.round(max * 100)));
+    divider.setAttribute("aria-valuenow", String(Math.round(share * 100)));
     divider.setAttribute("aria-valuetext", Math.round(share * 100) + "% code editor");
+  }
+  function resizeTo(fraction) {
+    syncSize(fraction);
+    preferredShare = share;
   }
   new ResizeObserver(() => syncSize()).observe(body);
   divider.addEventListener("pointerdown", event => {
     if (event.button !== 0) return;
+    dragOffset = event.clientX - divider.getBoundingClientRect().left;
     divider.setPointerCapture(event.pointerId);
     divider.focus();
     event.preventDefault();
   });
   divider.addEventListener("pointermove", event => {
     if (!divider.hasPointerCapture(event.pointerId)) return;
-    syncSize((event.clientX - body.getBoundingClientRect().left - divider.offsetWidth / 2) /
+    resizeTo((event.clientX - body.getBoundingClientRect().left - dragOffset) /
       (body.clientWidth - divider.offsetWidth));
   });
   divider.addEventListener("keydown", event => {
     const targets = { ArrowLeft: share - .025, ArrowRight: share + .025, Home: 0, End: 1 };
     if (!Object.hasOwn(targets, event.key)) return;
     event.preventDefault();
-    syncSize(targets[event.key]);
+    resizeTo(targets[event.key]);
   });
 
   function syncTabs() {
@@ -86,10 +98,10 @@ export function setupWorkspaceLayout() {
   }
   more.addEventListener("click", () => expand(extras.hidden));
   document.addEventListener("pointerdown", event => {
-    if (!more.parentElement.contains(event.target)) expand(false);
+    if (!(event.target instanceof Node && more.parentElement.contains(event.target))) expand(false);
   });
   more.parentElement.addEventListener("focusout", event => {
-    if (!more.parentElement.contains(event.relatedTarget)) expand(false);
+    if (!(event.relatedTarget instanceof Node && more.parentElement.contains(event.relatedTarget))) expand(false);
   });
   more.parentElement.addEventListener("keydown", event => {
     if (event.key === "Escape" && !extras.hidden) {

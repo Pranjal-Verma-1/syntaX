@@ -350,6 +350,7 @@ function loadEditorSource(code, file, { restoring = false, action, diagnostic } 
   draftAttached = restoring;
   draftReplacementDeclined = false;
   loadedSource = code;
+  setDraftSaveProtection(false);
   documentBaseline = restoring ? file.baseline ?? { code, kind: "restore" } : { code, kind: "open" };
   showSourceFile(file);
   if (resetDiagnostic) setBundledCompilerError(diagnostic, code);
@@ -382,18 +383,35 @@ function syncDraftPrompt() {
   draftQuestion.textContent = savedDraft ? `Restore ${savedDraft.name}?` : "";
 }
 
+function warnAboutUnsavedDraft(event) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+
+function setDraftSaveProtection(needsProtection) {
+  if (needsProtection) window.addEventListener("beforeunload", warnAboutUnsavedDraft);
+  else window.removeEventListener("beforeunload", warnAboutUnsavedDraft);
+}
+
 function saveEditorDraft({ forReload = false, metadataChanged = false } = {}) {
   const code = editor.value;
-  if (!metadataChanged && !draftAttached && code === loadedSource && !(forReload && sourceFile?.origin === "import")) return true;
+  if (!metadataChanged && !draftAttached && code === loadedSource && !(forReload && sourceFile?.origin === "import")) {
+    setDraftSaveProtection(false);
+    return true;
+  }
 
   const file = sourceFile ?? { name: draftFilename(), origin: "paste", lineEnding: "\n" };
   const next = code.trim() ? {
     project: activeProject, code, codeLanguage: codeLanguage.value, name: file.name, origin: file.origin, lineEnding: file.lineEnding, baseline: documentBaseline,
   } : null;
   if (!draftAttached && savedDraft && !sameDraft(next, savedDraft)) {
-    if (draftReplacementDeclined) return false;
+    if (draftReplacementDeclined) {
+      setDraftSaveProtection(true);
+      return false;
+    }
     if (!window.confirm(`Replace the saved draft ${savedDraft.name} with your current edits?`)) {
       draftReplacementDeclined = true;
+      setDraftSaveProtection(true);
       fileFeedback.textContent = "Your previous draft is kept. These edits aren’t saved.";
       return false;
     }
@@ -401,7 +419,14 @@ function saveEditorDraft({ forReload = false, metadataChanged = false } = {}) {
 
   draftAttached = true;
   const saved = writeWorkspaceDraft(next);
-  if (saved) savedDraft = next;
+  setDraftSaveProtection(!saved);
+  const storageMessage = "This tab couldn’t save your draft. Download your code to keep a copy.";
+  if (saved) {
+    savedDraft = next;
+    if (fileFeedback.textContent === storageMessage) fileFeedback.textContent = "";
+  } else {
+    fileFeedback.textContent = storageMessage;
+  }
   syncDraftPrompt();
   return saved;
 }
@@ -1430,6 +1455,12 @@ function isCurrentAnalysisRetry({ baseline, submission }) {
     submission.diagnostic === diagnosticFor(submission.action);
 }
 
+function focusAfterAnalysis() {
+  if (!retryAnalysis.hidden && !retryAnalysis.disabled) retryAnalysis.focus();
+  else if (!analyze.disabled) analyze.focus();
+  else connectionStatus.focus();
+}
+
 stopAnalysis.addEventListener("click", () => {
   const request = pendingAnalysis;
   if (!request) return;
@@ -1439,7 +1470,7 @@ stopAnalysis.addEventListener("click", () => {
   syncAnalysisControls();
   syncFollowUp();
   setStatus("Analysis stopped");
-  (retryAnalysis.hidden ? analyze : retryAnalysis).focus();
+  focusAfterAnalysis();
 });
 
 retryAnalysis.addEventListener("click", () => {
@@ -1453,6 +1484,7 @@ function runAnalysis(input) {
   if (acceptsCompilerError(input.action) && !compilerErrorIsStale() && !validateCompilerError()) {
     compilerErrorToggle.setAttribute("aria-expanded", "true");
     syncCompilerError();
+    showPanelFor(compilerError);
     compilerError.focus();
     return;
   }
@@ -1543,7 +1575,7 @@ async function startAnalysis(snapshot) {
       syncAnalysisControls();
       syncFollowUp();
       if (restoreFocus) {
-        (!retryAnalysis.hidden && !retryAnalysis.disabled ? retryAnalysis : analyze).focus();
+        focusAfterAnalysis();
       }
     }
   }
@@ -1607,8 +1639,5 @@ codeLanguage.addEventListener("change", projectControls.sync);
 // chance to stay with their edits before navigating to the dashboard.
 document.querySelector(".account-projects").addEventListener("click", event => {
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  if (!saveEditorDraft({ forReload: true }) &&
-      !window.confirm("These editor changes could not be saved to this tab. Leave the workspace?")) {
-    event.preventDefault();
-  }
+  saveEditorDraft({ forReload: true });
 });

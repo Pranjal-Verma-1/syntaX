@@ -41,6 +41,17 @@
   --account-muted: #d1c4bd;
   --account-border: #514843;
 }
+:is(.workspace-page, .projects-page) .account-dialog {
+  --account-surface: var(--ws-surface);
+  --account-text: var(--ws-text);
+  --account-muted: var(--ws-muted);
+  --account-border: var(--ws-border);
+}
+:is(.workspace-page, .projects-page) .account-dialog :focus-visible,
+.projects-page :focus-visible {
+  outline: 2px solid var(--ws-focus-ring);
+  outline-offset: 2px;
+}
 .account-dialog::backdrop { background: rgb(0 0 0 / 60%); }
 .account-dialog h2 { margin: 12px 0 8px; font-size: 1.4rem; }
 .account-dialog p { color: var(--account-muted); }

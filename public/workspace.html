@@ -135,7 +135,7 @@
           <div class="editor-statusbar studio-status"><label class="code-language"><span>Code</span><select id="code-language" aria-label="Code language"><option value="java">Java</option><option value="python">Python</option></select></label><span id="cursor-position">Ln 1, Col 1</span><span id="eol-status">LF</span><span>UTF-8</span></div>
           <span id="code-help" hidden>Your code is submitted as text.</span>
         </section>
-        <div class="splitter" role="separator" tabindex="0" aria-label="Editor width" aria-orientation="vertical" aria-controls="code-panel assistant-panel" aria-valuenow="60" aria-valuemin="35" aria-valuemax="75" title="Resize panels with drag or arrow keys"></div>
+        <div class="splitter" role="separator" tabindex="0" aria-label="Editor width" aria-orientation="vertical" aria-controls="code-panel" aria-valuenow="60" aria-valuemin="35" aria-valuemax="75" title="Resize panels with drag or arrow keys"></div>
         <section class="editor-note workspace-assistant" id="assistant-panel" aria-labelledby="assistant-label">
           <div class="pane-heading assistant-heading"><h2 id="assistant-label"><img src="/assets/mascot-small.png" width="30" height="30" alt="">AI assistant</h2>
             <div class="assistant-header-actions">
@@ -172,7 +172,7 @@
             <button class="button example-control" id="close-recent-analyses" type="button">Back to current answer</button>
           </dialog>
           <div class="note-content">
-            <p class="workspace-connection-status" id="workspace-connection-status" role="status"></p>
+            <p class="workspace-connection-status" id="workspace-connection-status" role="status" tabindex="-1"></p>
 
             <p class="workspace-cache-status" id="workspace-update-status" role="status"></p>
             <button class="button example-control workspace-update-button" id="workspace-update-button" type="button" aria-describedby="workspace-update-status" hidden>Update and reload</button>

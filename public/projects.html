@@ -29,8 +29,9 @@
       <div id="project-filter" hidden>
         <label class="search-projects"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span class="sr-text">Search projects</span><input type="search" placeholder="Search projects" id="project-search"></label>
       </div>
-      <p role="status" id="projects-status">Loading projects…</p>
+      <p role="status" id="projects-status" tabindex="-1">Loading projects…</p>
       <div class="project-recovery"><button class="project-secondary" id="projects-sign-in" hidden>Sign in</button><button class="project-secondary" id="projects-retry" hidden>Try again</button></div>
+      <p role="status" id="project-open-status"></p>
       <ul id="projects-list" aria-label="Projects, newest first"></ul>
     </section>
   </main>

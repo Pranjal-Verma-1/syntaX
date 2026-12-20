@@ -9,6 +9,7 @@ const list = element("projects-list");
 const filter = element("project-filter");
 const search = element("project-search");
 const status = element("projects-status");
+const openStatus = element("project-open-status");
 const retry = element("projects-retry");
 const signIn = element("projects-sign-in");
 const dialog = element("replace-draft");
@@ -147,6 +148,7 @@ function reset(keepSearch = false) {
   element("replace-description").textContent = "";
   if (!keepSearch) search.value = "";
   projects = [];
+  openStatus.textContent = "";
   list.replaceChildren();
   retry.hidden = signIn.hidden = filter.hidden = true;
   status.textContent = "Loading projects…";
@@ -195,7 +197,7 @@ function enterWorkspace(file, replace = false) {
   }
   const saved = file ? saveWorkspaceHandoff(file) : !draft || writeWorkspaceDraft(null);
   if (!saved) {
-    status.textContent = "Couldn’t prepare the workspace in this tab. Your draft is still available.";
+    openStatus.textContent = "Couldn’t prepare the workspace in this tab. Your draft is still available.";
     return;
   }
   location.assign("/workspace");
@@ -205,14 +207,14 @@ async function openProject(id) {
   if (!owner || owner.uid !== auth?.currentUser?.uid) return;
   opening?.abort();
   const controller = opening = new AbortController();
-  status.textContent = "Opening project…";
+  openStatus.textContent = "Opening project…";
   try {
     const file = await readProject(auth, owner, id, controller.signal);
     if (!isCurrent(controller)) return;
-    status.textContent = "";
+    openStatus.textContent = "";
     enterWorkspace(file);
   } catch {
-    if (isCurrent(controller)) status.textContent = "Couldn’t open this project. Choose Open project to try again.";
+    if (isCurrent(controller)) openStatus.textContent = "Couldn’t open this project. Choose Open project to try again.";
   }
 }
 
@@ -229,11 +231,16 @@ dialog.addEventListener("close", () => { if (!dialog.open) pending = undefined; 
 element("new-project").addEventListener("click", () => {
   // Cancel an in-flight open so it cannot replace a later choice.
   opening?.abort();
+  openStatus.textContent = "";
   enterWorkspace(null);
 });
 search.addEventListener("input", renderList);
 signIn.addEventListener("click", openAccountDialog);
-retry.addEventListener("click", () => auth ? refresh(true) : location.reload());
+retry.addEventListener("click", () => {
+  if (!auth) return location.reload();
+  status.focus({ preventScroll: true });
+  refresh(true);
+});
 observeWorkspaceAccount((nextAuth, nextOwner) => {
   auth = nextAuth;
   owner = nextOwner;

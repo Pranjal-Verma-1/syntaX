@@ -13,7 +13,8 @@
 .search-projects { display: flex; align-items: center; gap: 10px; background: var(--ws-subtle); color: var(--ws-muted); padding: 9px 16px; border-radius: 12px; max-width: 27rem; }
 .search-projects:focus-within { outline: 2px solid var(--ws-focus-ring); }
 .search-projects input { border: 0; outline: 0; min-width: 0; width: 100%; background: transparent; color: var(--ws-text); font: inherit; }
-#projects-status { color: var(--ws-muted); }
+#project-open-status:empty { display: none; }
+#projects-status, #project-open-status { color: var(--ws-muted); }
 #project-filter:not([hidden]) + #projects-status { margin-top: 18px; font-size: .9rem; }
 .project-recovery button { margin-top: 15px; }
 #projects-list { list-style: none; padding: 0; margin: 0; }
@@ -28,10 +29,10 @@
   .projects-page main { width: calc(100% - 28px); }
   .projects-page .studio-nav { gap: 6px; padding-inline: 10px; }
   .projects-page .studio-nav nav { gap: 9px; }
-  .project-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 8px; }
+  .project-row { display: grid; grid-template-columns: minmax(0,1fr); gap: 7px; }
   .project-file-icon { display: none; }
   .project-row time { grid-column: 1; }
-  .project-row button { grid-column: 2; grid-row: 1 / span 2; }
+  .project-row-actions { justify-content: space-between; }
 }
 @media (max-width: 370px) {
   .projects-page .brand img { width: 24px; height: 24px; }
@@ -49,6 +50,3 @@
 .project-menu-items button:last-child { color: var(--ws-negative); }
 #manage-label { display: grid; gap: 5px; margin: 14px 0; text-align: left; font-weight: 650; }
 #manage-name { width: 100%; padding: 10px; color: var(--ws-text); background: var(--ws-field); border: 1px solid var(--ws-border); border-radius: 8px; font: inherit; }
-@media (max-width:650px) {
-  .project-row-actions { grid-column: 2; grid-row: 1 / span 2; }
-}
