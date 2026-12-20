@@ -81,6 +81,8 @@ Run the build before the Worker tests. These checks use local services or mocks 
 - **Firestore authorization.** With the Firebase CLI and Firestore emulator installed, run `firebase --project demo-syntax emulators:exec --only firestore 'FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 python3 scripts/check-project-rules.py'` from the repository root. The script checks owner operations, cross-user and anonymous denial, field and timestamp validation, and stale-write rejection.
 - **Workspace response rendering.** Install Python Playwright and Chromium, start the local preview, and run `python3 scripts/check-workspace-summary.py http://127.0.0.1:8788`. The browser test intercepts analysis requests and checks Hinglish summary rendering, fallback explanations, and the exact proposed fix.
 
+See the [maintenance runbook](docs/MAINTENANCE.md) for release, rollback, and incident procedures.
+
 ## Security, privacy, and current limits
 
 - Snippet analysis and Explain selection send the full snippet to Gemini. Explain selection includes the selected offsets. Change explanations send the selected diff group and nearby context, and requests may also include a current diagnostic or follow-up context where applicable. The workspace discloses that Google may use free-tier submissions to improve its products. Use code you are allowed to share and remove secrets before submitting.
