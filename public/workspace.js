@@ -1,3 +1,4 @@
+import { workspaceAuth } from "./account.js";
 import { setupProjectSave } from "./project-save.js";
 import { codeLanguages, earlyReturnExample, languageForFilename } from "./code-languages.js";
 import { setupWorkspaceLayout, showPanelFor } from "./workspace-layout.js";
@@ -1393,10 +1394,15 @@ function cancelPendingFollowUps() {
   diffFollowUp.cancel();
 }
 
-function postAnalysis(submission, controller) {
+async function postAnalysis(submission, controller) {
+  const auth = await workspaceAuth();
+  const user = auth?.currentUser;
+  const token = user ? await user.getIdToken() : null;
+  controller.signal.throwIfAborted();
+  if (user !== auth?.currentUser) throw new Error("Account changed");
   return fetch("/api/analyze", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
     body: JSON.stringify(submission),
     signal: controller.signal,
   });

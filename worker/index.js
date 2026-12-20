@@ -176,7 +176,7 @@ function readChange(input) {
   return { before: original, after: edited, contextBefore, contextAfter };
 }
 
-async function analyze(request, env) {
+async function analyze(request, env, ctx) {
   if (request.method !== "POST") return json({ error: "Use POST to analyze code." }, 405, { Allow: "POST" });
   const origin = request.headers.get("Origin");
   if (origin && origin !== new URL(request.url).origin) {
@@ -221,6 +221,17 @@ async function analyze(request, env) {
     return json({ error: "Provide the source filename for the selected change." }, 400);
   }
   if (!env.GEMINI_API_KEY?.trim()) return json({ error: setupMessage }, 503);
+
+  try {
+    const { status, error, retryAfterSeconds, cleanup } = await checkAnalysisQuota(request, env);
+    if (status) return json({ error, ...(retryAfterSeconds ? { retryAfterSeconds } : {}) }, status,
+      retryAfterSeconds ? { "Retry-After": String(retryAfterSeconds) } : {});
+    if (ctx?.waitUntil) ctx.waitUntil(cleanup().catch(() => {}));
+    else await cleanup().catch(() => {});
+  } catch {
+    if (request.signal.aborted) return json({ error: "Analysis stopped." }, 499);
+    return json({ error: "Analysis is temporarily unavailable. Try again shortly. Your code is still in the editor." }, 503);
+  }
 
   const instruction = change && followUp
     ? "Answer the follow-up about this exact diff group. Use its original and edited lines, nearby unchanged context, and previous answer. Return a concise explanation in reply. Do not propose an editor edit."
@@ -453,9 +464,9 @@ function renderMarksPreview(html, params) {
 }
 
 export default {
-  async fetch(request, env = {}) {
+  async fetch(request, env = {}, ctx) {
     const { pathname, searchParams } = new URL(request.url);
-    if (pathname === "/api/analyze") return analyze(request, env);
+    if (pathname === "/api/analyze") return analyze(request, env, ctx);
 
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });

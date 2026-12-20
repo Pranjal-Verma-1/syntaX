@@ -80,6 +80,7 @@ offlineWorker.text = offlineWorker.text
   .replace('"__WORKSPACE_OFFLINE_ASSETS__"', JSON.stringify(workspaceAssets));
 
 const worker = await readFile(new URL("worker/index.js", root), "utf8");
+const analysisQuota = await readFile(new URL("worker/analysis-quota.js", root), "utf8");
 const tracePreview = {
   names: traceNames.map(escapeHtml),
   exception: traceException,
@@ -124,6 +125,6 @@ const manifest = await readFile(new URL(".openai/hosting.json", root));
 await mkdir(new URL("dist/server/", root), { recursive: true });
 await mkdir(new URL("dist/.openai/", root), { recursive: true });
 await Promise.all([
-  writeFile(new URL("dist/server/index.js", root), `const assets = ${JSON.stringify(assets)};\nconst marksPreview = ${JSON.stringify(marksPreview)};\nconst compilerPreview = ${JSON.stringify(compilerPreview)};\nconst tracePreview = ${JSON.stringify(tracePreview)};\nconst maxCodeLength = ${workspaceCodeLimit};\nconst maxCompilerErrorLength = ${compilerErrorLimit};\n${worker}`),
+  writeFile(new URL("dist/server/index.js", root), `const assets = ${JSON.stringify(assets)};\nconst marksPreview = ${JSON.stringify(marksPreview)};\nconst compilerPreview = ${JSON.stringify(compilerPreview)};\nconst tracePreview = ${JSON.stringify(tracePreview)};\nconst maxCodeLength = ${workspaceCodeLimit};\nconst maxCompilerErrorLength = ${compilerErrorLimit};\n${analysisQuota}\n${worker}`),
   writeFile(new URL("dist/.openai/hosting.json", root), manifest),
 ]);
